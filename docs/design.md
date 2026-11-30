@@ -110,15 +110,17 @@ a Raspberry Pi once the wall is up.
     being replaced.** Do not build on it — one observation of a grace period
     whose length and existence are undocumented.
 - **Medium risk — the API is not always there.** About 7 % of calls to
-  `getstationsdata` fail with HTTP 503, never more than twice in a row.
-  Retrying in the next cycle is enough and no backoff is needed. The display
-  has to show how old the newest value is, because a tile that silently freezes
-  for twenty minutes is a normal state here.
+  `getstationsdata` fail with HTTP 503, measured over two days, never more
+  than twice in a row there. A bad day runs higher: about 10 % of its cycles,
+  7 of 10 within an hour and a half, three in a row. Retrying in the next
+  cycle is enough and no backoff is needed. The display has to show how old
+  the newest value is, because a tile that silently freezes for twenty minutes
+  is a normal state here.
 - **503s come in bursts, too.** During a first import, 3 of 4 `getmeasure`
   calls within nine seconds failed; 60 sequential calls a few minutes later all
   succeeded, so this was not throttling. A failure ends only that module's
   backfill for the cycle, and the next cycle resumes it. `getmeasure` has also
-  failed for three cycles in a row, longer than `getstationsdata` ever did.
+  failed for three cycles in a row, as long as `getstationsdata`'s longest run.
 - **Medium risk — `getmeasure` returns past ranges completely**, so outages can
   be healed after the fact: the full history is there, at full resolution,
   back to the station's setup. A page is capped at 1024 points (about 3.5

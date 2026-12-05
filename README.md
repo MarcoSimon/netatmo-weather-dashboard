@@ -16,7 +16,8 @@ on the LAN, and the tablet's browser. There is no cloud component of its own
 and no access from outside — the Netatmo app covers that.
 
 *The screenshots show invented data from `npm run demo`, the forecast
-included. The dashboard's own text is German.*
+included. The dashboard's own text is German and its units metric for now;
+English and French, in the units of your Netatmo account, are planned.*
 
 ## What it shows
 

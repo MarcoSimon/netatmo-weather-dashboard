@@ -32,7 +32,7 @@ The npm scripts read `.env` through `node --env-file-if-exists`, so **there is n
 
 ## The guiding principle
 
-**The display answers questions, it does not show sensors.** This is the whole reason the project exists next to the Netatmo web UI, and it is the criterion any UI change is measured against: every tile must trace back to a question actually asked in the household ("should I air the room", "is it colder outside than inside", "how was the night", "is a window still open", "is a module about to go flat"). A tile that only renders a measured value has to justify itself.
+**The display answers questions, it does not show sensors.** This is the whole reason the project exists next to the Netatmo web UI, and it is the criterion any UI change is measured against: every tile must trace back to a question actually asked in a household ("should I air the room", "is it colder outside than inside", "how was the night", "is a window still open", "is a module about to go flat"). A tile that only renders a measured value has to justify itself.
 
 ## Architecture
 
@@ -74,7 +74,7 @@ Five facts carry this design:
 
 **Everything that lands in the repository or on GitHub is in English** — issues and ticket comments, commit messages (subject and body), PR titles, descriptions and review comments, branch names (`feat/poller-backfill`), documentation, and code including identifiers, comments and test descriptions.
 
-**Not** affected: the user-facing strings on the dashboard itself, which are German. A translation would be its own piece of work.
+**Not** affected: the user-facing strings on the dashboard itself, which are German today. **The dashboard is for every Netatmo user**, so the page is to answer in the language and units of the user's Netatmo account — English and French first, English as the fallback — with `.env` overriding both (`docs/design.md`, *Goal*). Until then, new strings are German and go where the others are.
 
 ## Workflow
 

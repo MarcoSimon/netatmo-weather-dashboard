@@ -97,9 +97,15 @@ export function parseForecast(body) {
  * throws: it answers with the last good forecast and its fetch time, or null
  * when there is none or it is too old.
  *
+ * The place and the zone may be functions, asked again before every fetch:
+ * the station's place reaches the database only with the poller's first
+ * cycle, and a server started before it picks the place up at the next retry
+ * instead of running without a forecast until a restart. Without a place a
+ * round fetches nothing and is retried like a failed one.
+ *
  * @param {object} deps
- * @param {{ lat: number, lon: number }} deps.place
- * @param {string} deps.timeZone IANA zone whose midnights start the daily rows
+ * @param {{ lat: number, lon: number } | null | (() => { lat: number, lon: number } | null)} deps.place
+ * @param {string | (() => string)} deps.timeZone IANA zone whose midnights start the daily rows
  * @param {typeof fetch} [deps.fetchImpl]
  * @param {() => number} [deps.now] clock in milliseconds
  */
@@ -108,9 +114,14 @@ export function createForecast({ place, timeZone, fetchImpl = fetch, now = Date.
   let timer = null;
   let stopped = false;
 
+  const placeNow = typeof place === 'function' ? place : () => place;
+  const zoneNow = typeof timeZone === 'function' ? timeZone : () => timeZone;
+
   async function refresh() {
+    const at = placeNow();
+    if (!at) return false;
     try {
-      const response = await fetchImpl(forecastUrl(place, timeZone), { signal: AbortSignal.timeout(FORECAST.timeoutMs) });
+      const response = await fetchImpl(forecastUrl(at, zoneNow()), { signal: AbortSignal.timeout(FORECAST.timeoutMs) });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       last = { fetched_utc: Math.floor(now() / 1000), ...parseForecast(await response.json()) };
       return true;

@@ -186,6 +186,26 @@ test('a failed getstationsdata still backfills the modules of the last good cycl
   assert.equal(again, known);
 });
 
+test('a cycle stores the account\'s settings, and a failed getstationsdata keeps the last ones', async () => {
+  const config = await setup(validToken);
+  const withAccount = {
+    ...HOUSE,
+    body: {
+      ...HOUSE.body,
+      user: { administrative: { lang: 'en-GB', unit: 0, windunit: 1, pressureunit: 0 } },
+      devices: HOUSE.body.devices.map((device) => ({ ...device, place: { timezone: 'Europe/London', location: [-0.1276, 51.5072] } })),
+    },
+  };
+  const d = deps({ fetchStation: async () => withAccount, fetchMeasure: async (args) => page(1, args) });
+  const known = await cycle(config, d);
+  const stored = () => ({ ...d.store.db.prepare('SELECT time_utc, locale, wind_unit, lat, lon, time_zone FROM account').get() });
+  const first = stored();
+  assert.deepEqual(first, { time_utc: 1757441945, locale: 'en-GB', wind_unit: 'mph', lat: 51.51, lon: -0.13, time_zone: 'Europe/London' });
+
+  await cycle(config, { ...d, known, fetchStation: async () => { throw new Error('getstationsdata failed with HTTP 503'); } });
+  assert.deepEqual(stored(), first);
+});
+
 test('a failed getstationsdata without a known module list ends the cycle', async () => {
   const config = await setup(validToken);
   const d = deps({ fetchStation: async () => { throw new Error('getstationsdata failed with HTTP 503'); } });

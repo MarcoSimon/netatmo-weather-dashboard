@@ -45,7 +45,7 @@ class HttpError extends Error {
  * @param {ReturnType<import('./reader.js').openReader>} deps.reader
  * @param {string} deps.publicDir  root of the static files
  * @param {{ current: () => object | null }} [deps.forecast] the forecast held in memory, if configured
- * @param {object} [deps.settings] the install-time settings from `.env` (`installSettings` in `config.js`)
+ * @param {() => object} [deps.settings] the settings in effect, asked on every request (`resolveSettings` in `config.js`)
  * @param {() => number} [deps.now] clock in milliseconds, injectable for tests
  * @returns {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => Promise<void>}
  */
@@ -63,7 +63,7 @@ export function createHandler({ reader, publicDir, forecast = null, settings = n
     }
     if (path === '/api/settings') {
       // Null only in a handler built without them; the page then keeps its defaults.
-      return { now_utc: nowUtc, settings: settings && settingsJson(settings) };
+      return { now_utc: nowUtc, settings: settings && settingsJson(settings()) };
     }
     const match = /^\/api\/modules\/(\d+)\/series$/.exec(path);
     if (match) {
@@ -134,9 +134,11 @@ export function createHandler({ reader, publicDir, forecast = null, settings = n
   };
 }
 
-/** The install-time settings under the API's snake_case names, times in minutes after local midnight. */
-function settingsJson({ timeZone, sunsetOffsetMin, fallbackAt, nightFrom, dayFrom }) {
+/** The settings in effect under the API's snake_case names, times in minutes after local midnight. */
+function settingsJson({ locale, units, timeZone, sunsetOffsetMin, fallbackAt, nightFrom, dayFrom }) {
   return {
+    locale,
+    units: { temperature: units.temperature, wind: units.wind, pressure: units.pressure, rain: units.rain },
     time_zone: timeZone,
     sunset_offset_min: sunsetOffsetMin,
     fallback_at: { summer: fallbackAt.summer, winter: fallbackAt.winter },

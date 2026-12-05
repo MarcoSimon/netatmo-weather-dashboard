@@ -48,7 +48,8 @@ const isoTime = (utc) => (utc === null ? 'nothing yet' : new Date(utc * 1000).to
  * `known` is the module list of the last cycle whose getstationsdata call
  * succeeded, and the cycle returns the list it worked with. When
  * getstationsdata fails — a 503 about 7 % of the time — the backfill still
- * runs on `known`: the call supplies only the module list and the status, and
+ * runs on `known`: the call supplies only the module list, the status and the
+ * account's settings (which keep their last good values), and
  * losing the values for a cycle kept a wrong window hint on the wall for ten
  * more minutes. The status snapshot is skipped rather than invented.
  * Without a list (the first cycle after a start) the failure ends the cycle.
@@ -88,6 +89,7 @@ export async function cycle(config, deps) {
     log.warn(`${error.message} — backfilling the last known ${known.length} modules, no status this cycle`);
   }
   const now = station?.timeServer ?? Math.floor(Date.now() / 1000);
+  if (station) store.saveAccount(now, station.account);
   const modules = (station?.modules ?? known).map((module) => {
     const moduleId = store.upsertModule(module, now);
     if (station) store.insertStatus(moduleId, now, module);

@@ -120,6 +120,24 @@ test('a failed fetch keeps the last forecast and says so', async () => {
   ]);
 });
 
+test('a place that arrives after the start is used from the next round on', async () => {
+  const asked = [];
+  let place = null;
+  let zone = 'Europe/Berlin';
+  const fetchImpl = (url, options) => (asked.push(new URL(url)), answer(200, BODY)(url, options));
+  const forecast = createForecast({ place: () => place, timeZone: () => zone, fetchImpl, now: () => 5_000_000, log: silent });
+  // No place yet: nothing is fetched, and the round counts as failed, so it is retried.
+  assert.equal(await forecast.refresh(), false);
+  assert.equal(asked.length, 0);
+  assert.equal(forecast.current(), null);
+
+  place = { lat: 51.51, lon: -0.13 };
+  zone = 'Europe/London';
+  assert.equal(await forecast.refresh(), true);
+  assert.equal(asked[0].searchParams.get('latitude'), '51.51');
+  assert.equal(asked[0].searchParams.get('timezone'), 'Europe/London');
+});
+
 test('a forecast too old to stand for the coming hours is dropped', async () => {
   let nowMs = 5_000_000;
   const forecast = createForecast({ place: { lat: 1, lon: 2 }, fetchImpl: answer(200, BODY), now: () => nowMs, log: silent });

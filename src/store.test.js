@@ -110,3 +110,46 @@ test('a database from newer code is refused rather than written to', async () =>
   store.close();
   assert.throws(() => openStore(path), /schema v99 is newer/);
 });
+
+const ACCOUNT = {
+  locale: 'en-US',
+  units: { temperature: 'F', wind: 'mph', pressure: 'inHg', rain: 'in' },
+  place: { lat: 40.71, lon: -74.01 },
+  timeZone: 'America/New_York',
+};
+
+test('the account is one row, replaced by each cycle', () => {
+  const store = openStore(':memory:');
+  store.saveAccount(1000, ACCOUNT);
+  store.saveAccount(2000, { ...ACCOUNT, locale: 'fr-FR', place: null });
+  const rows = store.db.prepare('SELECT * FROM account').all().map((row) => ({ ...row }));
+  assert.deepEqual(rows, [{
+    id: 1,
+    time_utc: 2000,
+    locale: 'fr-FR',
+    temperature_unit: 'F',
+    wind_unit: 'mph',
+    pressure_unit: 'inHg',
+    rain_unit: 'in',
+    lat: null,
+    lon: null,
+    time_zone: 'America/New_York',
+  }]);
+});
+
+test('a database of schema v1 gains the account table and keeps its points', async () => {
+  const path = join(await mkdtemp(join(tmpdir(), 'store-')), 'weather.sqlite');
+  // Wind the file back to what v1 left behind.
+  const old = openStore(path);
+  const id = old.upsertModule(OUTDOOR, 1000);
+  old.insertSamples(id, ['temperature'], [{ timeUtc: 100, values: [5] }]);
+  old.db.exec('DROP TABLE account; PRAGMA user_version = 1');
+  old.close();
+
+  const store = openStore(path);
+  assert.equal(store.db.prepare('PRAGMA user_version').get().user_version, 2);
+  assert.equal(store.lastSampleTime(id), 100);
+  store.saveAccount(3000, ACCOUNT);
+  assert.equal(store.db.prepare('SELECT locale FROM account').get().locale, 'en-US');
+  store.close();
+});

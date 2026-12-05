@@ -14,9 +14,10 @@ import { COLUMNS } from './measure.js';
  * same instant (which the airing calculation needs) stay in one row.
  */
 
-export const SCHEMA_VERSION = 1;
-
-const SCHEMA = `
+/** Each entry takes the schema from the version before it to its own. */
+const MIGRATIONS = [
+  // v1: modules, their points and their status.
+  `
   CREATE TABLE modules (
     id             INTEGER PRIMARY KEY,
     netatmo_id     TEXT    NOT NULL UNIQUE,
@@ -55,23 +56,42 @@ const SCHEMA = `
     firmware        INTEGER,
     PRIMARY KEY (module_id, time_utc)
   ) STRICT, WITHOUT ROWID;
-`;
+  `,
+  // v2: the account's language and units and the station's place, from the
+  // last successful getstationsdata. One row, replaced each cycle: unlike the
+  // status, its history answers nothing.
+  `
+  CREATE TABLE account (
+    id               INTEGER PRIMARY KEY CHECK (id = 1),
+    time_utc         INTEGER NOT NULL,
+    locale           TEXT,
+    temperature_unit TEXT,
+    wind_unit        TEXT,
+    pressure_unit    TEXT,
+    rain_unit        TEXT,
+    lat              REAL,
+    lon              REAL,
+    time_zone        TEXT
+  ) STRICT;
+  `,
+];
 
+export const SCHEMA_VERSION = MIGRATIONS.length;
+
+/**
+ * Brings the file to this code's schema in one transaction: a new file runs
+ * every step, an older one only the steps it lacks, and its data stays.
+ */
 function migrate(db) {
   const { user_version: version } = db.prepare('PRAGMA user_version').get();
   if (version === SCHEMA_VERSION) return;
   if (version > SCHEMA_VERSION) {
     throw new Error(`database schema v${version} is newer than this code (v${SCHEMA_VERSION})`);
   }
-  db.exec('BEGIN');
-  try {
-    db.exec(SCHEMA);
+  transaction(db, () => {
+    for (const step of MIGRATIONS.slice(version)) db.exec(step);
     db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
-    db.exec('COMMIT');
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
-  }
+  });
 }
 
 function transaction(db, work) {
@@ -113,6 +133,16 @@ export function openStore(path) {
       (module_id, time_utc, reachable, battery_percent, battery_vp, rf_status, wifi_status, firmware)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT DO NOTHING
+  `);
+  const saveAccount = db.prepare(`
+    INSERT INTO account
+      (id, time_utc, locale, temperature_unit, wind_unit, pressure_unit, rain_unit, lat, lon, time_zone)
+    VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (id) DO UPDATE SET
+      time_utc = excluded.time_utc, locale = excluded.locale,
+      temperature_unit = excluded.temperature_unit, wind_unit = excluded.wind_unit,
+      pressure_unit = excluded.pressure_unit, rain_unit = excluded.rain_unit,
+      lat = excluded.lat, lon = excluded.lon, time_zone = excluded.time_zone
   `);
   const sampleInserts = new Map();
 
@@ -172,6 +202,21 @@ export function openStore(path) {
         module.rfStatus,
         module.wifiStatus,
         module.firmware,
+      );
+    },
+
+    /** Replaces the account's settings with what this cycle's getstationsdata said (`parseAccount`). */
+    saveAccount(timeUtc, { locale, units, place, timeZone }) {
+      saveAccount.run(
+        timeUtc,
+        locale,
+        units.temperature,
+        units.wind,
+        units.pressure,
+        units.rain,
+        place?.lat ?? null,
+        place?.lon ?? null,
+        timeZone,
       );
     },
 

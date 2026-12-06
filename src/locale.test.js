@@ -1,9 +1,12 @@
 // Clock times and weekdays are local; pin the zone before any Date is made.
 process.env.TZ = 'Europe/Berlin';
 
+// The page in German, the language its tests read it in.
+await import('./german.js');
+
 const { test, afterEach } = await import('node:test');
 const { default: assert } = await import('node:assert/strict');
-const { locale, setLocale, formatNumber, formatClock, formatLooseClock } = await import('../public/locale.js');
+const { locale, setLocale, formatNumber, formatClock, formatHour, formatLooseClock } = await import('../public/locale.js');
 const { formatAge, formatDuration } = await import('../public/format.js');
 const { clockTime } = await import('../public/night.js');
 const { weekMarks, WEEK_S } = await import('../public/chart.js');
@@ -11,7 +14,7 @@ const { weekMarks, WEEK_S } = await import('../public/chart.js');
 /** Unix seconds of a local wall-clock time in Berlin. */
 const local = (y, m, d, h, min = 0) => new Date(y, m - 1, d, h, min).getTime() / 1000;
 
-// Every other test file runs on the default; leave this one the same way.
+// Every test file reads the page in German; leave this one the same way.
 afterEach(() => setLocale('de-DE'));
 
 /**
@@ -35,7 +38,7 @@ function sample() {
   return Object.fromEntries(Object.entries(result).map(([key, values]) => [key, values.map(spaces)]));
 }
 
-test('German is the default, and stays as the page printed it before Intl', () => {
+test('German stays as the page printed it before Intl', () => {
   assert.equal(locale(), 'de-DE');
   assert.deepEqual(sample(), {
     numbers: ['\u22123,3', '0,0', '1013', '1234,5'],
@@ -79,12 +82,22 @@ test('French: a decimal comma, a 24-hour clock and French plurals', () => {
   });
 });
 
-test('a tag the browser does not know keeps German instead of the device\'s language', () => {
+test('a tag the browser does not know gives English instead of the device\'s language', () => {
   for (const tag of ['xx', 'english', '', null, undefined, 42]) {
     setLocale(tag);
-    assert.equal(locale(), 'de-DE', String(tag));
-    assert.equal(formatNumber(1.5, 1), '1,5');
+    assert.equal(locale(), 'en', String(tag));
+    assert.equal(formatNumber(1.5, 1), '1.5');
   }
+});
+
+test('an hour on its own: "3 PM" on a 12-hour clock, "15:00" on a 24-hour one', () => {
+  const hours = () => [0, 8, 12, 15].map((h) => spaces(formatHour(local(2025, 9, 12, h))));
+  setLocale('en-US');
+  assert.deepEqual(hours(), ['12 AM', '8 AM', '12 PM', '3 PM']);
+  setLocale('en-GB');
+  assert.deepEqual(hours(), ['00:00', '08:00', '12:00', '15:00']);
+  setLocale('en-DE');
+  assert.deepEqual(hours(), ['00:00', '08:00', '12:00', '15:00']);
 });
 
 test('the formats follow a change of language at once', () => {

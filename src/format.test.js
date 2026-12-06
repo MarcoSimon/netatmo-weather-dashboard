@@ -1,6 +1,8 @@
 // Clock times in a window's reason are local; pin the zone before any Date is made.
 process.env.TZ = 'Europe/Berlin';
 
+// The page in German, the language its tests read it in.
+import './german.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {

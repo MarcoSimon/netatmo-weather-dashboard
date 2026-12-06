@@ -175,19 +175,19 @@ export function demoStation(nowUtc, seed = 7) {
   const device = '70:ee:50:00:00:01';
   return [
     {
-      module: { id: device, deviceId: device, type: 'base', name: 'Wohnzimmer' },
+      module: { id: device, deviceId: device, type: 'base', name: 'Living room' },
       columns: ['temperature', 'humidity', 'co2', 'pressure', 'noise'],
       rows: rows.base,
       status: { ...status, batteryPercent: null, batteryVp: null, rfStatus: null, wifiStatus: 52 },
     },
     {
-      module: { id: '02:00:00:00:00:02', deviceId: device, type: 'outdoor', name: 'Draußen' },
+      module: { id: '02:00:00:00:00:02', deviceId: device, type: 'outdoor', name: 'Outside' },
       columns: ['temperature', 'humidity'],
       rows: rows.outdoor,
       status: { ...status, batteryPercent: 64, rfStatus: 71, wifiStatus: null },
     },
     {
-      module: { id: '03:00:00:00:00:03', deviceId: device, type: 'indoor', name: 'Küche' },
+      module: { id: '03:00:00:00:00:03', deviceId: device, type: 'indoor', name: 'Kitchen' },
       columns: ['temperature', 'humidity', 'co2'],
       rows: rows.indoor,
       status: { ...status, batteryPercent: 81, rfStatus: 66, wifiStatus: null },

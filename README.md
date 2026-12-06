@@ -9,15 +9,16 @@ Is it colder outside than inside? How cold was the night? Is a window still
 open? Is a module about to go flat? The Netatmo app shows every value; this
 page shows the answers, and the values behind them one tap away.
 
-![The wall in the afternoon: outside 14.4 °C with falling pressure, the living room at 1281 ppm CO₂ asking to be aired, the kitchen guessing an open window](docs/screenshots/wall.png)
+![The wall in the afternoon: outside 13.5 °C with falling pressure, the living room at 1282 ppm CO₂ asking to be aired, the kitchen guessing an open window](docs/screenshots/wall.png)
 
 Everything runs inside the house: a poller and a small web server on a machine
 on the LAN, and the tablet's browser. There is no cloud component of its own
 and no access from outside — the Netatmo app covers that.
 
 *The screenshots show invented data from `npm run demo`, the forecast
-included. The dashboard's own text is German and its units metric for now;
-English and French, in the units of your Netatmo account, are planned.*
+included. The page speaks the language of your Netatmo account — English or
+German, with English for any other — and its units are metric for now; French,
+and the units of your account, are planned.*
 
 ## What it shows
 
@@ -27,13 +28,13 @@ hours as a curve with the day's low and high, and how old the values are.
 
 - **Airing**, per room against the outdoor module, decided on CO₂ and on
   **absolute** humidity — 90 % at 5 °C outside is drier air than 55 % at
-  21 °C inside, which relative humidity gets backwards. "Lüften", "Kurz
-  lüften" or "Nicht lüften" beside the room's name, and a tap shows why.
-  While no rule applies, a quiet "Lüften?" answers what airing would do.
+  21 °C inside, which relative humidity gets backwards. "Air now", "Air
+  briefly" or "Don’t air" beside the room's name, and a tap shows why.
+  While no rule applies, a quiet "Air?" answers what airing would do.
 - **An open window**, guessed from CO₂ falling and the room following the
-  outside temperature: "Fenster auf?", with since when and why behind a tap.
+  outside temperature: "Window open?", with since when and why behind a tap.
 - **The night's low** on the outdoor tile in the morning.
-- **A forecast** from Open-Meteo behind the outdoor tile's "Vorhersage": the
+- **A forecast** from Open-Meteo behind the outdoor tile's "Forecast": the
   rest of today, the sunshine left, the night, rain with its amount.
 - **Battery, radio and modules out of reach** as a hint on the tile, and a
   tile whose values are older than 35 minutes is dimmed.
@@ -49,7 +50,7 @@ A tap on humidity, CO₂ or pressure swaps the curve for that quantity's for 30
 seconds, and a tap on the curve itself shows its last seven days. Once a
 curve reaches a key value, a line marks it: frost on the outdoor temperature,
 60 % humidity and 1,000 ppm CO₂ in a room. Under a room's humidity curve, the other rooms' air appears in this
-room's terms ("Wohnzimmer-Luft hier: 59 %"), so rooms at different
+room's terms ("Living room air here: 60 %"), so rooms at different
 temperatures can be compared.
 
 | Behind a tap: forecast, airing reason, humidity across rooms | The other curves and the window guess |
@@ -181,10 +182,10 @@ the tablet needs it to.
 The server checks them at start and refuses a malformed one. **Most installs
 set none of them:** the place, the time zone, the language and the units come
 from your Netatmo account and station, as the poller last read them, and a
-change in the Netatmo app reaches the page without a restart. The page
-formats numbers, clock times, weekdays and ages in that language already; its
-words are still German and its units metric until the translations and
-conversions follow. Rooms are named as in the
+change in the Netatmo app reaches the page without a restart. The page is
+English or German; another language gets English, written with the clock and
+numbers of the account's region. Its units are metric until the conversions
+follow. Rooms are named as in the
 Netatmo app, and new modules appear on their own.
 `http://<host>:8080/?diag` shows what the tablet reports — viewport, engine
 version, mode and time zone — and `?mode=day`, `?mode=evening` or

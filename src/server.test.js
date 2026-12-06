@@ -74,17 +74,38 @@ test('the settings are null in a handler built without them', async () => {
   assert.deepEqual(body, { now_utc: NOW_UTC, settings: null });
 });
 
-test('the install-time settings are served as the server read them', async () => {
-  const settings = { timeZone: 'Europe/Berlin', sunsetOffsetMin: -15, fallbackAt: { summer: 1230, winter: 1020 }, nightFrom: 1320, dayFrom: 360 };
+test('the settings in effect are served, asked anew on every request', async () => {
+  let locale = 'de-DE';
+  const settings = () => ({
+    locale,
+    units: { temperature: 'C', wind: 'kmh', pressure: 'hPa', rain: 'mm' },
+    timeZone: 'Europe/Berlin',
+    sunsetOffsetMin: -15,
+    fallbackAt: { summer: 1230, winter: 1020 },
+    nightFrom: 1320,
+    dayFrom: 360,
+  });
   const other = createServer(createHandler({ reader, publicDir: root, settings, now: () => NOW_UTC * 1000 }));
   await new Promise((done) => other.listen(0, '127.0.0.1', done));
   try {
-    const response = await fetch(`http://127.0.0.1:${other.address().port}/api/settings`);
+    const url = `http://127.0.0.1:${other.address().port}/api/settings`;
+    const response = await fetch(url);
     assert.equal(response.headers.get('cache-control'), 'no-store');
     assert.deepEqual(await response.json(), {
       now_utc: NOW_UTC,
-      settings: { time_zone: 'Europe/Berlin', sunset_offset_min: -15, fallback_at: { summer: 1230, winter: 1020 }, night_from: 1320, day_from: 360 },
+      settings: {
+        locale: 'de-DE',
+        units: { temperature: 'C', wind: 'kmh', pressure: 'hPa', rain: 'mm' },
+        time_zone: 'Europe/Berlin',
+        sunset_offset_min: -15,
+        fallback_at: { summer: 1230, winter: 1020 },
+        night_from: 1320,
+        day_from: 360,
+      },
     });
+    // A change in the Netatmo app reaches the page without a restart.
+    locale = 'fr-FR';
+    assert.equal((await (await fetch(url)).json()).settings.locale, 'fr-FR');
   } finally {
     await new Promise((done) => other.close(done));
   }

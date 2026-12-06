@@ -157,6 +157,10 @@ Serves the page and its JSON API on `http://<host>:8080` (`SERVER_HOST`,
 database, needs no Netatmo credentials and refuses to start before the poller
 has created the database. Open `http://<host>:8080/` on the tablet.
 
+**After an update, restart the poller before the server.** The poller brings
+the database to the new code's schema when it starts, without losing anything,
+and a server whose code expects another schema refuses to start until it has.
+
 On macOS the firewall may ask whether `node` may accept incoming connections;
 the tablet needs it to.
 
@@ -166,14 +170,21 @@ the tablet needs it to.
 
 | Setting | What it is | Default |
 | --- | --- | --- |
-| `FORECAST_LAT`, `FORECAST_LON` | where the forecast is for; two decimals are enough | none: no forecast |
-| `TIME_ZONE` | the house's IANA time zone; the tablet must run in the same one | the server's |
+| `FORECAST_LAT`, `FORECAST_LON` | where the forecast is for; two decimals are enough | the station's place |
+| `LOCALE` | the page's language and number format, as a tag like `en-GB` | your Netatmo account's, else `en` |
+| `UNIT_TEMPERATURE`, `UNIT_WIND`, `UNIT_PRESSURE`, `UNIT_RAIN` | `C`/`F`; `kmh`/`mph`/`ms`/`bft`/`kn`; `hPa`/`inHg`/`mmHg`; `mm`/`in` | your Netatmo account's, else metric |
+| `TIME_ZONE` | the house's IANA time zone; the tablet must run in the same one | the station's, else the server's |
 | `EVENING_SUNSET_OFFSET_MIN` | when the evening starts, in minutes after sunset; negative is before, for a room that is dark before the sky is | `-15` |
 | `EVENING_FALLBACK_SUMMER`, `EVENING_FALLBACK_WINTER` | when the evening starts without a forecast | `20:30`, `17:00` |
 | `NIGHT_FROM`, `DAY_FROM` | the night rendering, from bedtime until getting up; give the kiosk browser's screen schedule the same two times | `22:00`, `06:00` |
 
-The server checks them at start and refuses a malformed one. Rooms are named
-as in the Netatmo app, and new modules appear on their own.
+The server checks them at start and refuses a malformed one. **Most installs
+set none of them:** the place, the time zone, the language and the units come
+from your Netatmo account and station, as the poller last read them, and a
+change in the Netatmo app reaches the page without a restart. The page itself
+is still German and metric; the language and units it is served are what its
+coming translations and conversions will follow. Rooms are named as in the
+Netatmo app, and new modules appear on their own.
 `http://<host>:8080/?diag` shows what the tablet reports — viewport, engine
 version, mode and time zone — and `?mode=day`, `?mode=evening` or
 `?mode=night` pins a mode, for looking at the night by daylight.
@@ -202,7 +213,8 @@ reboot or an outage the poller fetches what it missed.
 
 - **The poller** fetches each module's new points with `getmeasure`, which
   serves the full history, so it continues after the newest stored point,
-  and the status (battery, radio) with `getstationsdata`.
+  and the status (battery, radio), the account's language and units and the
+  station's place with `getstationsdata`.
 - **SQLite** through the built-in `node:sqlite`: one row per module and
   point, about 3.8 MB per module and year. Everything is stored; faulty
   points are left out when the server reads, never deleted.

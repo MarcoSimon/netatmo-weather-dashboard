@@ -15,7 +15,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { installSettings } from './config.js';
+import { installSettings, resolveSettings } from './config.js';
 import { demoForecastBody, demoStation, DEMO } from './demoData.js';
 import { log } from './log.js';
 import { createForecast } from './openMeteo.js';
@@ -48,8 +48,9 @@ async function main() {
   });
   await forecast.refresh();
 
-  // The defaults, not this install's `.env`: the demo is the same everywhere.
-  const settings = installSettings({});
+  // The defaults, not this install's `.env` or account: the demo is the same everywhere.
+  const resolved = resolveSettings(installSettings({}), null);
+  const settings = () => resolved;
   const reader = openReader(file);
   const server = createServer(createHandler({ reader, publicDir: PUBLIC_DIR, forecast, settings }));
   const stop = () => {

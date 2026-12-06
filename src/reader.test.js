@@ -209,3 +209,23 @@ test('a database with another schema version is refused', async () => {
   db.close();
   assert.throws(() => openReader(file), /schema v99 does not match/);
 });
+
+test('the account is null before the poller stored one, and then as the poller stored it', async () => {
+  const file = await databaseFile();
+  const store = openStore(file);
+  const reader = openReader(file);
+  assert.equal(reader.account(), null);
+
+  const account = {
+    locale: 'de-DE',
+    units: { temperature: 'C', wind: 'kmh', pressure: 'hPa', rain: 'mm' },
+    place: { lat: 52.52, lon: 13.4 },
+    timeZone: 'Europe/Berlin',
+  };
+  store.saveAccount(1000, account);
+  assert.deepEqual(reader.account(), account);
+  store.saveAccount(2000, { ...account, place: null, timeZone: null });
+  assert.deepEqual(reader.account(), { ...account, place: null, timeZone: null });
+  reader.close();
+  store.close();
+});

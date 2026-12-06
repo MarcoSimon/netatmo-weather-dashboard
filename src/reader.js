@@ -40,6 +40,10 @@ export function openReader(path) {
     SELECT time_utc, reachable, battery_percent, rf_status, wifi_status FROM module_status
     WHERE module_id = ? ORDER BY time_utc DESC LIMIT 1
   `);
+  const accountRow = db.prepare(`
+    SELECT locale, temperature_unit, wind_unit, pressure_unit, rain_unit, lat, lon, time_zone
+    FROM account WHERE id = 1
+  `);
   const co2Values = db.prepare(`
     SELECT co2 FROM samples
     WHERE module_id = ? AND time_utc > ? AND time_utc <= ? AND co2 IS NOT NULL
@@ -79,6 +83,27 @@ export function openReader(path) {
         .filter((row) => row.time_utc >= fromUtc && row.time_utc <= toUtc);
       const baseline = co2Baseline(co2Values.all(moduleId, toUtc - BASELINE_S, toUtc).map((row) => row.co2));
       return { ...toModule(module), ...toSeries(rows), co2_baseline: baseline };
+    },
+
+    /**
+     * The account's language and units and the station's place, as the
+     * poller last stored them (`parseAccount` in `station.js`), or null
+     * before its first successful `getstationsdata`.
+     */
+    account() {
+      const row = accountRow.get();
+      if (!row) return null;
+      return {
+        locale: row.locale,
+        units: {
+          temperature: row.temperature_unit,
+          wind: row.wind_unit,
+          pressure: row.pressure_unit,
+          rain: row.rain_unit,
+        },
+        place: row.lat === null || row.lon === null ? null : { lat: row.lat, lon: row.lon },
+        timeZone: row.time_zone,
+      };
     },
 
     close() {

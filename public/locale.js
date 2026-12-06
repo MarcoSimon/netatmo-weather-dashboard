@@ -41,7 +41,7 @@ function build(tag) {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
     useGrouping: false,
-    // No sign on a value that rounds to zero: "\u22120,0 °C" reads like a
+    // No sign on a value that rounds to zero: "−0,0 °C" reads like a
     // different temperature than "0,0 °C".
     signDisplay: 'negative',
   }));

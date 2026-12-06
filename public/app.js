@@ -201,16 +201,21 @@ function tileFor(id) {
       clearTimeout(tile.swapBack);
       tile.swapBack = setTimeout(() => restTile(id), SWAP_BACK_MS);
     }, { passive: true });
-    // "Min: 23,8 °C – Max: 24,8 °C", built once; a refresh only replaces the two values.
+    // "Min: 23,8 °C – Max: 24,8 °C", built once; a refresh only replaces the
+    // two values and the words around them. The words too, because a tile is
+    // built with its first series, before the page knows its language.
     const range = element('p', 'range');
     const min = element('span', 'min');
     const max = element('span', 'max');
-    range.append(words.tile.min, min, words.tile.max, max);
+    const minWord = document.createTextNode('');
+    const maxWord = document.createTextNode('');
+    range.append(minWord, min, maxWord, max);
     // "Nacht: 11,6 °C (6:40)" in its place on a morning, outdoors only.
     const nightRange = element('p', 'range night');
     const nightMin = element('span', 'min');
     const nightAt = element('span', 'at');
-    nightRange.append(words.tile.night, nightMin, ' ', nightAt);
+    const nightWord = document.createTextNode('');
+    nightRange.append(nightWord, nightMin, ' ', nightAt);
     nightRange.dataset.key = DAY_RANGE;
     nightRange.hidden = true;
     // "Arbeitszimmer-Luft hier: 49 %" under a room's humidity curve. Every tile
@@ -244,7 +249,10 @@ function tileFor(id) {
       range,
       min,
       max,
+      minWord,
+      maxWord,
       nightRange,
+      nightWord,
       others,
       nightMin,
       nightAt,
@@ -503,11 +511,14 @@ function renderChart(tile, chart) {
   tile.nightRange.hidden = !chart?.night;
   if (!chart) return;
   if (chart.night) {
+    tile.nightWord.data = words.tile.night;
     tile.nightMin.textContent = chart.night.min;
     tile.nightAt.textContent = `(${chart.night.at})`;
   }
   tile.chart.classList.toggle('neutral', !chart.coloured);
   tile.range.classList.toggle('neutral', !chart.coloured);
+  tile.minWord.data = words.tile.min;
+  tile.maxWord.data = words.tile.max;
   tile.min.textContent = chart.min;
   tile.max.textContent = chart.max;
   tile.line.setAttribute('d', chart.line);

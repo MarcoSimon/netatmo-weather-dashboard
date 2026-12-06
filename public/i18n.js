@@ -11,7 +11,7 @@ import en from './i18n/en.js';
 export let words = en;
 
 /** The languages with a catalogue, by their primary subtag. */
-export const LANGUAGES = ['de', 'en'];
+export const LANGUAGES = ['de', 'en', 'fr'];
 
 /** `fr-CA` → `fr`; null when no catalogue covers the tag. */
 export function languageOf(tag) {

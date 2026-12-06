@@ -16,10 +16,10 @@ on the LAN, and the tablet's browser. There is no cloud component of its own
 and no access from outside — the Netatmo app covers that.
 
 *The screenshots show invented data from `npm run demo`, the forecast
-included. The page speaks the language of your Netatmo account — English or
-German, with English for any other — in the units of your account: °C or °F,
-km/h, mph, m/s, knots or Beaufort, hPa, inHg or mmHg, mm or inches. French is
-planned.*
+included. The page speaks the language of your Netatmo account — English,
+French or German, with English for any other — in the units of your account:
+°C or °F, km/h, mph, m/s, knots or Beaufort, hPa, inHg or mmHg, mm or
+inches.*
 
 ## What it shows
 
@@ -184,7 +184,7 @@ The server checks them at start and refuses a malformed one. **Most installs
 set none of them:** the place, the time zone, the language and the units come
 from your Netatmo account and station, as the poller last read them, and a
 change in the Netatmo app reaches the page without a restart. The page is
-English or German; another language gets English, written with the clock and
+English, French or German; another language gets English, written with the clock and
 numbers of the account's region. Its units are the account's, converted only
 for display: the rules, thresholds and curves stay metric. Rooms are named as in the
 Netatmo app, and new modules appear on their own.

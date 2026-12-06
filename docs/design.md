@@ -12,8 +12,8 @@ same page.
 
 **It is for every Netatmo user, wherever the station hangs.** It began in one
 German household, which is why it was German and metric at first. It answers
-in the language and units of the user's Netatmo account instead — English and
-German so far, French next, English when the account names a language without
+in the language and units of the user's Netatmo account instead — English,
+French and German so far, English when the account names a language without
 a catalogue — with `.env` overriding both. Only the language and units of the answers change;
 the questions stay the same.
 
@@ -189,7 +189,7 @@ In scope:
 - Battery, radio and offline hints per module
 - Forecast from Open-Meteo
 - The language and units of the user's Netatmo account (numbers, times and
-  weekdays follow it, words in English or German, and every value in the
+  weekdays follow it, words in English, French or German, and every value in the
   account's units)
 - Night rendering: dimmed and reduced
 - Kiosk operation: autostart, reload, survives a reboot

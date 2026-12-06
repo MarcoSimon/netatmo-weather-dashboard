@@ -23,6 +23,9 @@ export default {
     otherRoom: (name) => `${name}-Luft hier:`,
   },
 
+  /** Unit symbols that differ by language: rain in millimetres is litres per square metre in German. */
+  unit: { mm: 'l/m²' },
+
   /**
    * A local hour on its own, under the curve and in the forecast: the bare
    * hour (0–23), and the same as `locale.js` writes it ("15:00", "3 PM").

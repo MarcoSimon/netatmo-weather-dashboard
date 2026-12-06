@@ -6,6 +6,7 @@ import { statusHint } from './status.js';
 import { humidityAt } from './humidity.js';
 import { formatAgo, formatClock, formatHoursMinutes, formatNumber } from './locale.js';
 import { words } from './i18n.js';
+import { formatIn, unitSymbol } from './units.js';
 
 /**
  * When a value counts as stale, in seconds. A point is uploaded up to ten
@@ -17,11 +18,7 @@ import { words } from './i18n.js';
 export const STALE_AFTER_S = 35 * 60;
 
 /** The quantities a tile shows, in order. The first is the large one. */
-export const QUANTITIES = [
-  { key: 'temperature', unit: '°C', digits: 1 },
-  { key: 'humidity', unit: '%', digits: 0 },
-  { key: 'co2', unit: 'ppm', digits: 0 },
-];
+export const QUANTITIES = ['temperature', 'humidity', 'co2'];
 
 /** Numbers are the page language's, from `locale.js`; re-exported for the tiles. */
 export { formatNumber };
@@ -222,9 +219,8 @@ function colourFor(module, key, value) {
  * The outdoor tile shows the air pressure next to its humidity. Only the base
  * unit measures it, but it is the same air pressure indoors and out, and it
  * belongs with the weather, not with a room. Sea-level pressure in whole hPa,
- * as weather reports give it.
+ * as weather reports give it, or in the account's unit.
  */
-const PRESSURE = { key: 'pressure', unit: 'hPa', digits: 0 };
 
 /**
  * The pressure tendency (`public/pressure.js`) as the tile shows it: one arrow
@@ -263,7 +259,7 @@ function borrowedPressure(module, station, clock, tendency) {
   if (typeof value !== 'number') return [];
   if (isStale(ageSeconds({ timeUtc: latest.time_utc, ...clock }))) return [];
   const trend = trendFor(tendency, clock);
-  return [{ key: PRESSURE.key, text: formatNumber(value, PRESSURE.digits), unit: PRESSURE.unit, ...(trend && { trend }) }];
+  return [{ key: 'pressure', text: formatIn('pressure', value), unit: unitSymbol('pressure'), ...(trend && { trend }) }];
 }
 
 /**
@@ -298,7 +294,7 @@ function comparison(r) {
     head: [words.inside, words.outside],
     rows: [
       ...(inside.co2 === undefined ? [] : [[formatNumber(inside.co2, 0), '', 'ppm']]),
-      [formatNumber(inside.temperature, 1), formatNumber(outside.temperature, 1), '°C'],
+      [formatIn('temperature', inside.temperature), formatIn('temperature', outside.temperature), unitSymbol('temperature')],
       [formatNumber(inside.humidity, 0), `${formatNumber(outside.humidity, 0)} → ${inRoom(r)}`, '%'],
     ],
   };
@@ -390,13 +386,14 @@ export function windowContent(guess, clock) {
   if (!guess) return undefined;
   if (isStale(ageSeconds({ timeUtc: guess.atUtc, ...clock }))) return undefined;
   const since = ageSeconds({ timeUtc: guess.since, ...clock });
-  const reading = (value, digits) => (typeof value === 'number' ? formatNumber(value, digits) : MISSING);
+  const reading = (quantity, value) => (typeof value === 'number' ? formatIn(quantity, value) : MISSING);
+  const degrees = unitSymbol('temperature');
   const rows = [[words.window.since, `${clockTime(guess.since)} · ${formatDuration(since)}`]];
   if (guess.why === 'co2') {
-    rows.push(['CO₂', `${reading(guess.from.co2, 0)} → ${reading(guess.now.co2, 0)} ppm`]);
+    rows.push(['CO₂', `${reading('co2', guess.from.co2)} → ${reading('co2', guess.now.co2)} ppm`]);
   } else {
-    rows.push([words.inside, `${reading(guess.from.temperature, 1)} → ${reading(guess.now.temperature, 1)} °C`]);
-    rows.push([words.outside, `${reading(guess.now.outside, 1)} °C`]);
+    rows.push([words.inside, `${reading('temperature', guess.from.temperature)} → ${reading('temperature', guess.now.temperature)} ${degrees}`]);
+    rows.push([words.outside, `${reading('temperature', guess.now.outside)} ${degrees}`]);
   }
   return {
     label: words.window.label,
@@ -440,12 +437,13 @@ export function tileContent(module, clock, station, tendency) {
   const age = ageSeconds({ timeUtc: latest.time_utc, ...clock });
   const measured = MEASURES.get(module.type);
   const values = QUANTITIES
-    .filter(({ key }) => typeof latest.values[key] === 'number' || measured?.has(key))
-    .map(({ key, unit, digits }) => {
+    .filter((key) => typeof latest.values[key] === 'number' || measured?.has(key))
+    .map((key) => {
       const value = latest.values[key];
+      const unit = unitSymbol(key);
       if (typeof value !== 'number') return { key, text: MISSING, unit, missing: true };
       const colour = colourFor(module, key, value);
-      return { key, text: formatNumber(value, digits), unit, ...(colour && { colour }) };
+      return { key, text: formatIn(key, value), unit, ...(colour && { colour }) };
     })
     .concat(borrowedPressure(module, station, clock, tendency));
   const stale = isStale(age);

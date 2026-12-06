@@ -6,7 +6,7 @@
  *
  * The entries and their values are German's (`de.js`). Percentages keep the
  * no-break space the tiles' units have (\u00a0%), so a sentence and the
- * tile above it write a value alike; the units follow the account with #10.
+ * tile above it write a value alike, as SI and NIST write it.
  */
 export default {
   title: 'Weather',
@@ -19,6 +19,9 @@ export default {
     night: 'Night: ',
     otherRoom: (name) => `${name} air here:`,
   },
+
+  /** Unit symbols that differ by language. */
+  unit: { mm: 'mm' },
 
   hour: (hour, clock) => clock,
 

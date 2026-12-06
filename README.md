@@ -181,9 +181,10 @@ the tablet needs it to.
 The server checks them at start and refuses a malformed one. **Most installs
 set none of them:** the place, the time zone, the language and the units come
 from your Netatmo account and station, as the poller last read them, and a
-change in the Netatmo app reaches the page without a restart. The page itself
-is still German and metric; the language and units it is served are what its
-coming translations and conversions will follow. Rooms are named as in the
+change in the Netatmo app reaches the page without a restart. The page
+formats numbers, clock times, weekdays and ages in that language already; its
+words are still German and its units metric until the translations and
+conversions follow. Rooms are named as in the
 Netatmo app, and new modules appear on their own.
 `http://<host>:8080/?diag` shows what the tablet reports — viewport, engine
 version, mode and time zone — and `?mode=day`, `?mode=evening` or

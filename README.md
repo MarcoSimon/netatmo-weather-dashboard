@@ -189,8 +189,12 @@ numbers of the account's region. Its units are the account's, converted only
 for display: the rules, thresholds and curves stay metric. Rooms are named as in the
 Netatmo app, and new modules appear on their own.
 `http://<host>:8080/?diag` shows what the tablet reports — viewport, engine
-version, mode and time zone — and `?mode=day`, `?mode=evening` or
-`?mode=night` pins a mode, for looking at the night by daylight.
+version, mode, time zone, language and units — and `?mode=day`, `?mode=evening`
+or `?mode=night` pins a mode, for looking at the night by daylight. In the same
+way, for one browser only, `?lang=fr-FR` pins the language, `?units=metric` or
+`?units=imperial` the units, and `?temperature=C|F`, `?wind=kmh|mph|ms|kn|bft`,
+`?pressure=hPa|inHg|mmHg` and `?rain=mm|in` a single quantity, over the
+account's and over `.env`. They combine: `?lang=de&units=imperial&diag`.
 
 ### 6. The tablet
 

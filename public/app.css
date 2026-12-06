@@ -670,6 +670,6 @@ body[data-mode="night"] #status {
   background: #000c;
   color: #7fdbff;
   font: 16px/1.4 ui-monospace, monospace;
-  /* Two lines: the device's own facts, then what the page made of them. */
+  /* Three lines: the device's own facts, what the page made of them, and its language and units. */
   white-space: pre-line;
 }

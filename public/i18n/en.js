@@ -118,6 +118,8 @@ export default {
     present: 'present',
     missing: 'missing',
     zone: 'Zone',
+    language: 'Language',
+    units: 'Units',
     differs: ' (differs!)',
     yes: 'yes',
     no: 'no',

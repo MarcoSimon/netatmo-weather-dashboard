@@ -6,7 +6,7 @@ await import('./german.js');
 
 const { test, afterEach } = await import('node:test');
 const { default: assert } = await import('node:assert/strict');
-const { METRIC, convert, formatIn, setUnits, unitDigits, unitSymbol, units } = await import('../public/units.js');
+const { METRIC, PRESETS, convert, formatIn, pinnedUnits, setUnits, unitDigits, unitSymbol, units } = await import('../public/units.js');
 const { setLocale } = await import('../public/locale.js');
 const { airingContent, tileContent, windowContent } = await import('../public/format.js');
 const { chartContent, GUIDES } = await import('../public/chart.js');
@@ -25,6 +25,19 @@ test('metric is the default, and a unit the page does not know keeps its quantit
   assert.deepEqual(units(), METRIC);
   setUnits({ humidity: 'g', co2: 'ppb' });
   assert.deepEqual(units(), METRIC);
+});
+
+test('a URL pins units by set or by quantity, a quantity over its set, and nothing it does not name', () => {
+  const pin = (search) => pinnedUnits(new URLSearchParams(search));
+  assert.deepEqual(pin(''), {});
+  assert.deepEqual(pin('?units=imperial'), PRESETS.imperial);
+  assert.deepEqual(pin('?units=metric'), METRIC);
+  assert.deepEqual(pin('?units=imperial&temperature=C'), { ...PRESETS.imperial, temperature: 'C' });
+  assert.deepEqual(pin('?wind=kn&rain=in'), { wind: 'kn', rain: 'in' });
+  // A typo pins nothing, so the account's unit stays rather than metric.
+  assert.deepEqual(pin('?units=US&temperature=K&wind=knots&humidity=g'), {});
+  setUnits({ ...PRESETS.imperial, ...pin('?temperature=C') });
+  assert.deepEqual(units(), { ...PRESETS.imperial, temperature: 'C' });
 });
 
 test('each unit converts from metric', () => {

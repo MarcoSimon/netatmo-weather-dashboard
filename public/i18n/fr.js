@@ -117,6 +117,8 @@ export default {
     present: 'présentes',
     missing: 'absentes',
     zone: 'Fuseau',
+    language: 'Langue',
+    units: 'Unités',
     differs: ' (différent\u202f!)',
     yes: 'oui',
     no: 'non',

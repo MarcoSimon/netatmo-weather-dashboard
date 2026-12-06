@@ -22,8 +22,8 @@ import { forecastContent } from './forecast.js';
 import { EVENING, displayMode, eveningStart } from './evening.js';
 import { powerHint } from './power.js';
 import { formatClock, formatSeconds, locale, setLocale } from './locale.js';
-import { loadCatalogue, pageLocale, words } from './i18n.js';
-import { setUnits } from './units.js';
+import { loadCatalogue, pageLocale, pinnedLocale, words } from './i18n.js';
+import { pinnedUnits, setUnits, units } from './units.js';
 
 /**
  * The station produces a point every five minutes and the poller picks them
@@ -71,7 +71,18 @@ const tiles = new Map();
  * reload, which keeps the query string.
  */
 const MODES = ['day', 'evening', 'night'];
-const forcedMode = MODES.find((name) => name === new URLSearchParams(location.search).get('mode'));
+const query = new URLSearchParams(location.search);
+const forcedMode = MODES.find((name) => name === query.get('mode'));
+
+/**
+ * `?lang=` and `?units=` (or `?temperature=`, `?wind=`, `?pressure=`,
+ * `?rain=`) pin the language and units in this browser over the account's,
+ * the way `?mode=` pins the mode: another language can be checked on the
+ * wall itself, and the demo shows every combination. They survive the
+ * hourly reload too.
+ */
+const pinnedTag = pinnedLocale(query);
+const pinned = pinnedUnits(query);
 /** 'day', 'evening' or 'night' — what the last render decided. */
 let mode = 'day';
 
@@ -751,9 +762,9 @@ async function loadSettings() {
       dayFrom: body.day_from,
     };
     serverZone = body.time_zone;
-    const tag = pageLocale(body.locale);
+    const tag = pageLocale(pinnedTag ?? body.locale);
     setLocale(tag);
-    setUnits(body.units);
+    setUnits({ ...body.units, ...pinned });
     await loadCatalogue(tag);
     document.documentElement.lang = locale();
     document.title = words.title;
@@ -826,7 +837,10 @@ function showDiagnostics() {
       ` · ${d.eveningFrom} ${serverNowUtc === null ? '?' : hhmm(eveningStart(serverNowUtc, forecast, settings))}` +
       ` · ${d.forecast} ${forecast ? d.present : d.missing}` +
       ` · ${d.zone} ${zone}${serverZone && serverZone !== zone ? `, Server ${serverZone}${d.differs}` : ''}` +
-      ` · Kiosk ${kiosk ? d.yes : d.no}`;
+      ` · Kiosk ${kiosk ? d.yes : d.no}\n` +
+      `${d.language} ${locale()}${pinnedTag ? d.pinned : ''}` +
+      ` · ${d.units} ${['temperature', 'wind', 'pressure', 'rain'].map((quantity) => units()[quantity]).join(' ')}` +
+      `${Object.keys(pinned).length ? d.pinned : ''}`;
   };
   box.hidden = false;
   updateDiagnostics();
@@ -843,5 +857,5 @@ addEventListener('visibilitychange', () => {
   keepDark();
 });
 
-if (new URLSearchParams(location.search).has('diag')) showDiagnostics();
+if (query.has('diag')) showDiagnostics();
 tick();

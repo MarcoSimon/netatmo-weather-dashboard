@@ -76,6 +76,27 @@ export function setUnits(units) {
 
 export const units = () => ({ ...current });
 
+/** The two sets `?units=` names; a quantity's own parameter wins over either. */
+export const PRESETS = {
+  metric: METRIC,
+  imperial: { ...METRIC, temperature: 'F', wind: 'mph', pressure: 'inHg', rain: 'in' },
+};
+
+/**
+ * The units a URL pins for one browser: `?units=metric|imperial`, then one
+ * parameter per quantity (`?temperature=F`, `?wind=kn`, `?pressure=hPa`,
+ * `?rain=in`). Only what the URL names, and only units the page knows: a
+ * typo leaves that quantity to the account rather than to metric.
+ */
+export function pinnedUnits(query) {
+  const pinned = { ...PRESETS[query.get('units')] };
+  for (const quantity of ['temperature', 'wind', 'pressure', 'rain']) {
+    const unit = query.get(quantity);
+    if (Object.hasOwn(UNITS[quantity], unit)) pinned[quantity] = unit;
+  }
+  return pinned;
+}
+
 const use = (quantity) => UNITS[quantity][current[quantity]];
 
 /** The symbol of a quantity's unit: "°C", "mph", "in", "l/m²". */

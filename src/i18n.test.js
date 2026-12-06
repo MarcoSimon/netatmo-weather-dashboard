@@ -76,6 +76,21 @@ test('English: an hour as the clock writes it, and every sentence in English', a
   assert.equal(en.airing.co2(en.airing.caveat.hot), 'From 1000\u00a0ppm on, the air is stale. It is warmer outside – only briefly.');
 });
 
+test('French: hours as "15 h", French spacing, and every sentence in French', async () => {
+  const { default: fr } = await import('../public/i18n/fr.js');
+  assert.equal(pageLocale('fr-FR'), 'fr-FR');
+  assert.equal(pageLocale('fr-CA'), 'fr-CA');
+  assert.equal(languageOf('fr-BE'), 'fr');
+  assert.equal(fr.hour(15, '15:00'), '15\u00a0h');
+  assert.equal(fr.forecast.rainFrom(fr.hour(19, '19:00'), 83), 'dès 19\u00a0h · 83\u00a0%');
+  assert.equal(fr.forecast.rainFrom(null, 83), 'en cours · 83\u00a0%');
+  assert.equal(fr.airing.label.ask, 'Aérer\u202f?');
+  assert.equal(fr.window.label, 'Fenêtre ouverte\u202f?');
+  assert.equal(fr.airing.ask(fr.airing.water.drier('48'), fr.airing.temperature.cooler),
+    'Pas de raison d’aérer. L’air extérieur n’aurait ici que 48\u00a0% – aérer assèche la pièce. Il fait plus frais dehors – aérer rafraîchit la pièce.');
+  assert.equal(fr.airing.co2(fr.airing.caveat.hot), 'À partir de 1000\u00a0ppm, l’air est vicié. Il fait plus chaud dehors – brièvement seulement.');
+});
+
 test('a language without a catalogue keeps the current one', async () => {
   const marked = { ...de, title: 'marked' };
   useCatalogue(marked);

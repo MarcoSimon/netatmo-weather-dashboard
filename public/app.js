@@ -23,6 +23,7 @@ import { EVENING, displayMode, eveningStart } from './evening.js';
 import { powerHint } from './power.js';
 import { formatClock, formatSeconds, locale, setLocale } from './locale.js';
 import { loadCatalogue, pageLocale, words } from './i18n.js';
+import { setUnits } from './units.js';
 
 /**
  * The station produces a point every five minutes and the poller picks them
@@ -741,6 +742,7 @@ async function loadSettings() {
     serverZone = body.time_zone;
     const tag = pageLocale(body.locale);
     setLocale(tag);
+    setUnits(body.units);
     await loadCatalogue(tag);
     document.documentElement.lang = locale();
     document.title = words.title;

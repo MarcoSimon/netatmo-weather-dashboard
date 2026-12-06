@@ -24,6 +24,7 @@
  */
 import { formatNumber } from './format.js';
 import { formatClock, formatHour } from './locale.js';
+import { formatIn, unitSymbol } from './units.js';
 import { words } from './i18n.js';
 import { NIGHT } from './night.js';
 
@@ -50,9 +51,11 @@ export const FORECAST_VIEW = {
   rainAmount: 0.05,
 };
 
-const degrees = (value) => `${formatNumber(value, 0)} °C`;
+/** A forecast's temperatures are whole degrees in any unit. */
+const degreesOnly = (value) => formatIn('temperature', value, 0);
+const degrees = (value) => `${degreesOnly(value)} ${unitSymbol('temperature')}`;
 /** Rain as a rain gauge measures it: 1 mm on the ground is one litre per square metre. */
-const litres = (mm) => `${formatNumber(mm, 1)} l/m²`;
+const rainfall = (mm) => `${formatIn('rain', mm)} ${unitSymbol('rain')}`;
 const hours = (seconds) => `${formatNumber(seconds / 3600, 1)} h`;
 const total = (values) => values.reduce((sum, value) => sum + value, 0);
 const hourOf = (utc) => new Date(utc * 1000).getHours();
@@ -100,26 +103,26 @@ export function forecastContent(forecast, nowUtc) {
     rows.push([words.forecast.rain, rain.says]);
     // Its own row: measured on the wall, "ab 15 Uhr · 75 % · 1,6 l/m²" breaks
     // into two lines in the tile, and so does every other one-line cut of it.
-    if (rain.amount !== null) rows.push([words.forecast.amount, litres(rain.amount)]);
+    if (rain.amount !== null) rows.push([words.forecast.amount, rainfall(rain.amount)]);
   }
 
   const tomorrow = evening && forecast.daily.find((day) => day.time_utc === localTime(now, 1, 0));
   if (tomorrow && typeof tomorrow.temperature_min === 'number' && typeof tomorrow.temperature_max === 'number') {
     const wet = tomorrow.precipitation_probability_max ?? 0;
-    const range = `${formatNumber(tomorrow.temperature_min, 0)}–${degrees(tomorrow.temperature_max)}`;
+    const range = `${degreesOnly(tomorrow.temperature_min)}–${degrees(tomorrow.temperature_max)}`;
     rows.push([words.forecast.tomorrow, range]);
     // A line of its own: beside the range it broke the line on the wall.
     if (wet >= FORECAST_VIEW.rainMaybe) {
       rows.push(['', words.forecast.rainChance(wet)]);
       const mm = tomorrow.precipitation_sum ?? 0;
-      if (mm >= FORECAST_VIEW.rainAmount) rows.push([words.forecast.amount, litres(mm)]);
+      if (mm >= FORECAST_VIEW.rainAmount) rows.push([words.forecast.amount, rainfall(mm)]);
     }
     if (typeof tomorrow.sunshine === 'number') rows.push([words.forecast.sun, hours(tomorrow.sunshine)]);
   }
 
   const gusts = numbers(ahead.slice(0, FORECAST_VIEW.rainHours), 'wind_gusts');
   if (gusts.length > 0 && Math.max(...gusts) >= FORECAST_VIEW.gustsFrom) {
-    rows.push([words.forecast.wind, words.forecast.gusts(`${formatNumber(Math.max(...gusts), 0)} km/h`)]);
+    rows.push([words.forecast.wind, words.forecast.gusts(`${formatIn('wind', Math.max(...gusts))} ${unitSymbol('wind')}`)]);
   }
   const current = ahead[0];
   if (typeof current.apparent_temperature === 'number' && typeof current.temperature === 'number'

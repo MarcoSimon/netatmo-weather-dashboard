@@ -4,8 +4,8 @@
  * minute after a tap on that value. No DOM, so it is unit-tested from
  * `src/chart.test.js`.
  */
-import { formatNumber } from './format.js';
 import { formatHour, formatWeekday } from './locale.js';
+import { formatIn, unitSymbol } from './units.js';
 import { words } from './i18n.js';
 import { clockTime, nightLowShows } from './night.js';
 
@@ -23,7 +23,9 @@ export const WEEK_S = 7 * WINDOW_S;
 export const GAP_S = 15 * 60;
 
 /**
- * The quantities a curve can show. `minSpan` is the narrowest span the curve
+ * The quantities a curve can show. `minSpan` is the narrowest span the curve,
+ * in metric units like every scale here: a curve is scaled before its labels
+ * are converted (`public/units.js`), so it is the same line in any unit. It
  * is scaled to: without it, an indoor room that only moves by 0.3 °C would
  * fill the whole height and look as dramatic as a day outside. The other
  * spans follow the same idea — a room's humidity moves by a few percent,
@@ -35,10 +37,10 @@ export const GAP_S = 15 * 60;
  * the dry end — so the other curves keep them neutral.
  */
 export const CURVES = {
-  temperature: { unit: '°C', digits: 1, minSpan: 2, coloured: true },
-  humidity: { unit: '%', digits: 0, minSpan: 10, coloured: false },
-  co2: { unit: 'ppm', digits: 0, minSpan: 200, coloured: false },
-  pressure: { unit: 'hPa', digits: 0, minSpan: 5, coloured: false },
+  temperature: { minSpan: 2, coloured: true },
+  humidity: { minSpan: 10, coloured: false },
+  co2: { minSpan: 200, coloured: false },
+  pressure: { minSpan: 5, coloured: false },
 };
 
 export const hasCurve = (key) => Object.hasOwn(CURVES, key);
@@ -215,7 +217,9 @@ export function guidesPath(guides, frame) {
  * fraction of the height for the label at its end.
  */
 export function chartContent(samples, nowUtc, key = 'temperature', night = null, windowS = WINDOW_S, guides = []) {
-  const { unit, digits, minSpan, coloured } = CURVES[key];
+  const { minSpan, coloured } = CURVES[key];
+  const unit = unitSymbol(key);
+  const value = (v) => formatIn(key, v);
   const fromUtc = nowUtc - windowS;
   const range = valueRange(samples, key, fromUtc, nowUtc);
   if (!range) return null;
@@ -236,10 +240,11 @@ export function chartContent(samples, nowUtc, key = 'temperature', night = null,
     grid: marksPath(lines),
     guideLines: guidesPath(reached, frame),
     marks: labels,
-    guides: reached.map(({ value }) => ({ at: y(value) / VIEW.height, label: formatNumber(value, 0) })),
+    // A key value is a round number in its own unit, 0 °C is 32 °F.
+    guides: reached.map((guide) => ({ at: y(guide.value) / VIEW.height, label: formatIn(key, guide.value, 0) })),
     week,
-    min: formatNumber(range.min, digits) + (coloured ? `\u00a0${unit}` : ''),
-    max: `${formatNumber(range.max, digits)}\u00a0${unit}`,
-    night: low ? { min: `${formatNumber(low.min, digits)}\u00a0${unit}`, at: clockTime(low.minAt) } : null,
+    min: value(range.min) + (coloured ? `\u00a0${unit}` : ''),
+    max: `${value(range.max)}\u00a0${unit}`,
+    night: low ? { min: `${value(low.min)}\u00a0${unit}`, at: clockTime(low.minAt) } : null,
   };
 }

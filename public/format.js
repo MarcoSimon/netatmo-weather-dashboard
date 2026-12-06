@@ -4,6 +4,7 @@
  */
 import { statusHint } from './status.js';
 import { humidityAt } from './humidity.js';
+import { formatAgo, formatClock, formatHoursMinutes, formatNumber } from './locale.js';
 
 /**
  * When a value counts as stale, in seconds. A point is uploaded up to ten
@@ -21,21 +22,8 @@ export const QUANTITIES = [
   { key: 'co2', unit: 'ppm', digits: 0 },
 ];
 
-/**
- * A number in German notation with a fixed number of decimals: 21,3. Negative
- * values get a real minus sign; a hyphen is too short to read from two metres.
- * A value that rounds to zero gets none: "−0,0 °C" reads like a different
- * temperature than "0,0 °C".
- */
-export function formatNumber(value, digits) {
-  const text = value.toLocaleString('de-DE', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-    useGrouping: false,
-  });
-  if (/^-0(,0*)?$/.test(text)) return text.slice(1);
-  return text.replace('-', '\u2212');
-}
+/** Numbers are the page language's, from `locale.js`; re-exported for the tiles. */
+export { formatNumber };
 
 /**
  * Rain and wind get their own presentations (rain totals, wind rose), not a
@@ -64,17 +52,16 @@ export function orderTiles(modules) {
 
 /**
  * How old a value is, as the household reads it: "gerade eben", "vor 12 Min.",
- * "vor 3 Std.", "vor 2 Tagen". Negative ages (a clock slightly ahead) count as
- * "gerade eben".
+ * "vor 3 Std.", "vor 2 Tagen" — or "12 min ago" in the page's language.
+ * Negative ages (a clock slightly ahead) count as "gerade eben".
  */
 export function formatAge(seconds) {
   const minutes = Math.floor(seconds / 60);
   if (minutes < 1) return 'gerade eben';
-  if (minutes < 60) return `vor ${minutes} Min.`;
+  if (minutes < 60) return formatAgo(minutes, 'minute');
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `vor ${hours} Std.`;
-  const days = Math.floor(hours / 24);
-  return days === 1 ? 'vor 1 Tag' : `vor ${days} Tagen`;
+  if (hours < 24) return formatAgo(hours, 'hour');
+  return formatAgo(Math.floor(hours / 24), 'day');
 }
 
 /**
@@ -371,17 +358,13 @@ export function airingContent(answer, clock) {
   return { ...ACTIONS[answer.action], ...comparison(answer), text };
 }
 
-/** A duration as the reason says it: "25 Min.", "1 Std. 5 Min.". */
+/** A duration as the reason says it: "25 Min.", "1 Std. 5 Min.", or "1 hr 5 min". */
 export function formatDuration(seconds) {
   const minutes = Math.max(0, Math.floor(seconds / 60));
-  if (minutes < 60) return `${minutes} Min.`;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  return rest === 0 ? `${hours} Std.` : `${hours} Std. ${rest} Min.`;
+  return formatHoursMinutes(Math.floor(minutes / 60), minutes % 60);
 }
 
-const clockTime = (timeUtc) =>
-  new Date(timeUtc * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const clockTime = formatClock;
 
 const WINDOW_TEXT = {
   co2: 'So schnell fällt CO₂ nur bei offenem Fenster.',

@@ -10,6 +10,8 @@
  * Local time throughout: "night" and "morning" are what people mean,
  * so a DST night is simply one hour shorter or longer.
  */
+import { formatLooseClock } from './locale.js';
+
 export const NIGHT = {
   /** The morning in which the tile shows the night instead of the last 24 hours. */
   showFrom: 5,
@@ -47,5 +49,4 @@ export const nightLowShows = (night, lowAtUtc, nowUtc) =>
   nowUtc < Math.max(night.endsUtc, lowAtUtc + NIGHT.lingerS);
 
 /** "6:40": the local time of the night's low, as anyone reads a clock. */
-export const clockTime = (utc) =>
-  new Date(utc * 1000).toLocaleTimeString('de-DE', { hour: 'numeric', minute: '2-digit' });
+export const clockTime = formatLooseClock;

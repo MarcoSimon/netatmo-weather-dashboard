@@ -5,6 +5,7 @@
  * `src/chart.test.js`.
  */
 import { formatNumber } from './format.js';
+import { formatWeekday } from './locale.js';
 import { clockTime, nightLowShows } from './night.js';
 
 /** The chart's window: the last 24 hours, not "today". */
@@ -164,8 +165,6 @@ export function localMarks(fromUtc, toUtc) {
   return marks;
 }
 
-const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-
 /**
  * A week's marks: a line at each local midnight, and each day's name under
  * its noon, where the day's own stretch of curve is. Fourteen "0 Uhr" and
@@ -180,7 +179,7 @@ export function weekMarks(fromUtc, toUtc) {
     if (date.getMinutes() !== 0) continue;
     const at = (t - fromUtc) / (toUtc - fromUtc);
     if (date.getHours() === 0) lines.push({ at });
-    if (date.getHours() === 12 && at >= 0.04 && at <= 0.96) labels.push({ at, label: WEEKDAYS[date.getDay()] });
+    if (date.getHours() === 12 && at >= 0.04 && at <= 0.96) labels.push({ at, label: formatWeekday(date) });
   }
   return { lines, labels };
 }

@@ -188,8 +188,8 @@ In scope:
 - Indoor/outdoor difference, night low, pressure tendency
 - Battery, radio and offline hints per module
 - Forecast from Open-Meteo
-- The language and units of the user's Netatmo account (planned; German and
-  metric today)
+- The language and units of the user's Netatmo account (numbers, times and
+  weekdays follow it; words German and units metric until the rest is done)
 - Night rendering: dimmed and reduced
 - Kiosk operation: autostart, reload, survives a reboot
 - Charge cycling for the wall tablet through a switched socket

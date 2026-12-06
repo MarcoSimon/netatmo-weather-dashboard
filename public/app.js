@@ -21,6 +21,7 @@ import { nightWindow } from './night.js';
 import { forecastContent } from './forecast.js';
 import { EVENING, displayMode, eveningStart } from './evening.js';
 import { powerHint } from './power.js';
+import { formatClock, formatSeconds, setLocale } from './locale.js';
 
 /**
  * The station produces a point every five minutes and the poller picks them
@@ -118,8 +119,8 @@ let asked = NO_ASK;
 let forecast = null;
 let forecastAskedMs = -Infinity;
 /**
- * This install's evening and night, from `.env` through the server.
- * The defaults stand in until the first answer; asked once per page load, so
+ * This install's evening and night, and its language through `setLocale`,
+ * from `.env` or the Netatmo account through the server. The defaults stand in until the first answer; asked once per page load, so
  * the hourly reload picks up a change and a restart of the server is enough.
  */
 let settings = EVENING;
@@ -737,6 +738,7 @@ async function loadSettings() {
       dayFrom: body.day_from,
     };
     serverZone = body.time_zone;
+    setLocale(body.locale);
   } catch (error) {
     console.warn(`settings failed, keeping the defaults: ${error.message}`);
   }
@@ -788,8 +790,7 @@ async function tick() {
 function showDiagnostics() {
   const box = document.getElementById('diag');
   const chrome = /Chrome\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? 'unbekannt';
-  const hhmm = (utc) =>
-    new Date(utc * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const hhmm = formatClock;
   updateDiagnostics = () => {
     const now = new Date();
     // The forecast's days start at the server's midnight and the evening at
@@ -801,7 +802,7 @@ function showDiagnostics() {
       ` · Bildschirm ${screen.width}×${screen.height} · Chrome ${chrome}\n` +
       `Modus ${document.body.dataset.mode ?? '–'}${forcedMode ? ' (gepinnt!)' : ''}` +
       ` · Text ${getComputedStyle(document.body).color}` +
-      ` · Gerät ${now.toLocaleTimeString('de-DE')} ${now.toTimeString().slice(9, 17)}` +
+      ` · Gerät ${formatSeconds(now)} ${now.toTimeString().slice(9, 17)}` +
       ` · Server ${serverNowUtc === null ? 'keine Daten' : hhmm(serverNowUtc)}` +
       ` · Abend ab ${serverNowUtc === null ? '?' : hhmm(eveningStart(serverNowUtc, forecast, settings))}` +
       ` · Vorhersage ${forecast ? 'da' : 'fehlt'}` +

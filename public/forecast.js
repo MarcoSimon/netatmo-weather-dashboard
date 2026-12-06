@@ -23,6 +23,7 @@
  * Local time throughout, as with the night low (`night.js`).
  */
 import { formatNumber } from './format.js';
+import { formatClock } from './locale.js';
 import { NIGHT } from './night.js';
 
 export const FORECAST_VIEW = {
@@ -125,8 +126,7 @@ export function forecastContent(forecast, nowUtc) {
     rows.push(['Gefühlt', degrees(current.apparent_temperature)]);
   }
 
-  const fetched = new Date(forecast.fetched_utc * 1000)
-    .toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const fetched = formatClock(forecast.fetched_utc);
   return { label: 'Vorhersage', tone: 'forecast', rows, text: `Open-Meteo, ${fetched} Uhr` };
 }
 

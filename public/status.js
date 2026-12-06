@@ -1,6 +1,6 @@
 /**
  * "Is something wrong with the station?": a module's status from
- * `getstationsdata` → a short German hint for its tile, or none. Pure, so it is
+ * `getstationsdata` → a short hint for its tile, in the page's language, or none. Pure, so it is
  * unit-tested from `src/status.test.js`.
  *
  * The hints stay quiet on purpose. On an ordinary day there is none, and the
@@ -15,6 +15,8 @@
  * `battery_percent`, which the documentation recommends over the legacy
  * voltage `battery_vp`.
  */
+import { words } from './i18n.js';
+
 export const STATUS = {
   /**
    * At or below this, the battery gets a hint. A guess, not a measurement:
@@ -49,14 +51,14 @@ export function statusHint(module, stale) {
   const status = module.status;
   if (!status) return null;
   if (typeof status.battery_percent === 'number' && status.battery_percent <= STATUS.batteryLow) {
-    return `Batterie ${status.battery_percent}\u00a0%`;
+    return words.status.battery(status.battery_percent);
   }
   const lost = module.type !== 'base'
     && status.reachable === false
     && (!module.latest || status.time_utc >= module.latest.time_utc);
-  if (lost) return 'kein Funkkontakt';
+  if (lost) return words.status.lost;
   if (!stale) return null;
-  if (typeof status.rf_status === 'number' && status.rf_status >= STATUS.rfWeak) return 'Funk schwach';
-  if (typeof status.wifi_status === 'number' && status.wifi_status >= STATUS.wifiWeak) return 'WLAN schwach';
+  if (typeof status.rf_status === 'number' && status.rf_status >= STATUS.rfWeak) return words.status.weakRadio;
+  if (typeof status.wifi_status === 'number' && status.wifi_status >= STATUS.wifiWeak) return words.status.weakWifi;
   return null;
 }

@@ -5,6 +5,7 @@
 import { statusHint } from './status.js';
 import { humidityAt } from './humidity.js';
 import { formatAgo, formatClock, formatHoursMinutes, formatNumber } from './locale.js';
+import { words } from './i18n.js';
 
 /**
  * When a value counts as stale, in seconds. A point is uploaded up to ten
@@ -57,7 +58,7 @@ export function orderTiles(modules) {
  */
 export function formatAge(seconds) {
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 1) return 'gerade eben';
+  if (minutes < 1) return words.tile.justNow;
   if (minutes < 60) return formatAgo(minutes, 'minute');
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return formatAgo(hours, 'hour');
@@ -127,12 +128,12 @@ export function serverLine({ failures, partial, contactAtMs, answeredAtMs, nowMs
   const age = (atMs) => formatAge((nowMs - atMs) / 1000);
   if (partial) {
     return answeredAtMs === null
-      ? 'Verbindung zum Server gestört – keine Kurven'
-      : `Verbindung zum Server gestört – letzte Kurven ${age(answeredAtMs)}`;
+      ? words.server.partial
+      : words.server.partialSince(age(answeredAtMs));
   }
   return contactAtMs === null
-    ? 'Keine Verbindung zum Server'
-    : `Keine Verbindung zum Server – letzte Antwort ${age(contactAtMs)}`;
+    ? words.server.lost
+    : words.server.lostSince(age(contactAtMs));
 }
 
 /**
@@ -232,11 +233,11 @@ const PRESSURE = { key: 'pressure', unit: 'hPa', digits: 0 };
  * is for assistive technology.
  */
 const TRENDS = new Map([
-  [2, { angle: -90, label: 'steigt stark' }],
-  [1, { angle: -45, label: 'steigt' }],
-  [0, { angle: 0, label: 'gleichbleibend' }],
-  [-1, { angle: 45, label: 'fällt' }],
-  [-2, { angle: 90, label: 'fällt stark' }],
+  [2, { angle: -90, word: 'risingFast' }],
+  [1, { angle: -45, word: 'rising' }],
+  [0, { angle: 0, word: 'steady' }],
+  [-1, { angle: 45, word: 'falling' }],
+  [-2, { angle: 90, word: 'fallingFast' }],
 ]);
 
 /**
@@ -246,7 +247,8 @@ const TRENDS = new Map([
 function trendFor(tendency, clock) {
   if (!tendency) return undefined;
   if (isStale(ageSeconds({ timeUtc: tendency.atUtc, ...clock }))) return undefined;
-  return TRENDS.get(tendency.level);
+  const trend = TRENDS.get(tendency.level);
+  return trend && { angle: trend.angle, label: words.trend[trend.word] };
 }
 
 /**
@@ -271,12 +273,7 @@ function borrowedPressure(module, station, clock, tendency) {
  * whole picture, not only the rule that fired). `tone` picks the label's
  * box: `air`, `dont`, or `ask` for the quiet question while no rule applies.
  */
-const ACTIONS = {
-  air: { label: 'Lüften', tone: 'air' },
-  brief: { label: 'Kurz lüften', tone: 'air' },
-  dont: { label: 'Nicht lüften', tone: 'dont' },
-  ask: { label: 'Lüften?', tone: 'ask' },
-};
+const TONES = { air: 'air', brief: 'air', dont: 'dont', ask: 'ask' };
 
 /**
  * The outside air at the room's temperature. Above 100 % the air cannot
@@ -298,7 +295,7 @@ const inRoom = ({ outside }) => translated(outside.inRoom);
 function comparison(r) {
   const { inside, outside } = r;
   return {
-    head: ['Drinnen', 'Draußen'],
+    head: [words.inside, words.outside],
     rows: [
       ...(inside.co2 === undefined ? [] : [[formatNumber(inside.co2, 0), '', 'ppm']]),
       [formatNumber(inside.temperature, 1), formatNumber(outside.temperature, 1), '°C'],
@@ -309,42 +306,30 @@ function comparison(r) {
 
 /**
  * The humidity sentences name the number behind the arrow, so the sentence
- * right below the table says in words what the arrow means. A no-break space
- * (\u00a0) keeps a number and its unit on one line in every sentence here.
- */
-const WATER = {
-  drier: (r) => `Die Außenluft hätte drinnen nur ${inRoom(r)}\u00a0% – Lüften trocknet den Raum.`,
-  wetter: (r) => `Die Außenluft hätte drinnen ${inRoom(r)}\u00a0% – Lüften macht den Raum feuchter.`,
-  same: (r) => `Die Außenluft hätte drinnen ${inRoom(r)}\u00a0% – Lüften ändert die Feuchte kaum.`,
-  humid: (r) => `Der Raum ist feucht, doch die Außenluft hätte drinnen ${inRoom(r)}\u00a0% – Lüften trocknet kaum.`,
-};
-const TEMPERATURE = {
-  cooler: 'Draußen ist es kühler – Lüften kühlt den Raum.',
-  warmer: 'Draußen ist es wärmer – Lüften wärmt den Raum.',
-};
-
-/**
+ * right below the table says in words what the arrow means.
+ *
  * No rule applies, so there is no reason to air — but the answer says what
  * airing would do, humidity first because that is what the rules weigh first.
  * "About the same" is said as what airing changes, not as a claim about the
  * two numbers, which can lie up to 3 °C apart and are right above.
  */
 function askText(r) {
-  const water = WATER[r.water ?? (r.humid ? 'humid' : 'same')](r);
-  const temperature = TEMPERATURE[r.temperature]
-    ?? (r.warm ? 'Der Raum ist warm, doch Lüften kühlt ihn kaum.' : 'Lüften ändert die Temperatur kaum.');
-  return `Kein Grund zu lüften. ${water} ${temperature}`;
+  const water = words.airing.water[r.water ?? (r.humid ? 'humid' : 'same')](inRoom(r));
+  const temperature = words.airing.temperature[r.temperature ?? (r.warm ? 'warm' : 'same')];
+  return words.airing.ask(water, temperature);
 }
 
+const CAVEATS = {
+  humid: (r) => words.airing.caveat.humid(inRoom(r)),
+  hot: () => words.airing.caveat.hot,
+};
+
 const REASONS = {
-  co2: (r) => 'Ab 1000\u00a0ppm ist die Luft verbraucht.' + ({
-    humid: ` Die Außenluft hätte drinnen ${inRoom(r)}\u00a0% – nur kurz.`,
-    hot: ' Draußen ist es wärmer – nur kurz.',
-  }[r.caveat] ?? ''),
-  humid: WATER.wetter,
-  dry: WATER.drier,
-  hot: () => 'Draußen ist es wärmer – Lüften heizt den Raum auf.',
-  cool: () => TEMPERATURE.cooler,
+  co2: (r) => words.airing.co2(r.caveat ? CAVEATS[r.caveat](r) : null),
+  humid: (r) => words.airing.water.wetter(inRoom(r)),
+  dry: (r) => words.airing.water.drier(inRoom(r)),
+  hot: () => words.airing.hot,
+  cool: () => words.airing.temperature.cooler,
 };
 
 /**
@@ -355,7 +340,7 @@ export function airingContent(answer, clock) {
   if (!answer) return undefined;
   if (isStale(ageSeconds({ timeUtc: answer.atUtc, ...clock }))) return undefined;
   const text = answer.action === 'ask' ? askText(answer) : REASONS[answer.reason](answer);
-  return { ...ACTIONS[answer.action], ...comparison(answer), text };
+  return { label: words.airing.label[answer.action], tone: TONES[answer.action], ...comparison(answer), text };
 }
 
 /** A duration as the reason says it: "25 Min.", "1 Std. 5 Min.", or "1 hr 5 min". */
@@ -365,11 +350,6 @@ export function formatDuration(seconds) {
 }
 
 const clockTime = formatClock;
-
-const WINDOW_TEXT = {
-  co2: 'So schnell fällt CO₂ nur bei offenem Fenster.',
-  cooling: 'So schnell folgt der Raum der Außenluft nur bei offenem Fenster.',
-};
 
 /**
  * "Is the air in the other room the same?": every other room's air at this
@@ -387,7 +367,7 @@ export function otherRooms(module, modules, clock) {
     const { temperature, humidity } = other.latest.values;
     if (typeof temperature !== 'number' || typeof humidity !== 'number') return [];
     if (isStale(ageSeconds({ timeUtc: other.latest.time_utc, ...clock }))) return [];
-    return [{ label: `${other.name}-Luft hier:`, value: `${translated(humidityAt(temperature, humidity, here))}\u00a0%` }];
+    return [{ label: words.tile.otherRoom(other.name), value: `${translated(humidityAt(temperature, humidity, here))}\u00a0%` }];
   });
 }
 
@@ -411,18 +391,18 @@ export function windowContent(guess, clock) {
   if (isStale(ageSeconds({ timeUtc: guess.atUtc, ...clock }))) return undefined;
   const since = ageSeconds({ timeUtc: guess.since, ...clock });
   const reading = (value, digits) => (typeof value === 'number' ? formatNumber(value, digits) : MISSING);
-  const rows = [['Seit', `${clockTime(guess.since)} · ${formatDuration(since)}`]];
+  const rows = [[words.window.since, `${clockTime(guess.since)} · ${formatDuration(since)}`]];
   if (guess.why === 'co2') {
     rows.push(['CO₂', `${reading(guess.from.co2, 0)} → ${reading(guess.now.co2, 0)} ppm`]);
   } else {
-    rows.push(['Drinnen', `${reading(guess.from.temperature, 1)} → ${reading(guess.now.temperature, 1)} °C`]);
-    rows.push(['Draußen', `${reading(guess.now.outside, 1)} °C`]);
+    rows.push([words.inside, `${reading(guess.from.temperature, 1)} → ${reading(guess.now.temperature, 1)} °C`]);
+    rows.push([words.outside, `${reading(guess.now.outside, 1)} °C`]);
   }
   return {
-    label: 'Fenster auf?',
+    label: words.window.label,
     tone: 'window',
     rows,
-    text: `${WINDOW_TEXT[guess.why]} Nach dem Schließen bleibt der Hinweis noch eine Weile stehen.`,
+    text: words.window.text(words.window.why[guess.why]),
   };
 }
 
@@ -455,7 +435,7 @@ const MISSING = '–';
 export function tileContent(module, clock, station, tendency) {
   const latest = module.latest;
   if (!latest) {
-    return { name: module.name, values: [], age: 'noch keine Werte', stale: true, hint: statusHint(module, true) };
+    return { name: module.name, values: [], age: words.tile.noValues, stale: true, hint: statusHint(module, true) };
   }
   const age = ageSeconds({ timeUtc: latest.time_utc, ...clock });
   const measured = MEASURES.get(module.type);

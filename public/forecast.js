@@ -24,6 +24,7 @@
  */
 import { formatNumber } from './format.js';
 import { formatClock } from './locale.js';
+import { words } from './i18n.js';
 import { NIGHT } from './night.js';
 
 export const FORECAST_VIEW = {
@@ -55,7 +56,7 @@ const litres = (mm) => `${formatNumber(mm, 1)} l/m²`;
 const hours = (seconds) => `${formatNumber(seconds / 3600, 1)} h`;
 const total = (values) => values.reduce((sum, value) => sum + value, 0);
 const hourOf = (utc) => new Date(utc * 1000).getHours();
-const clock = (utc) => `${hourOf(utc)} Uhr`;
+const clock = (utc) => words.hour(hourOf(utc));
 const localTime = (base, dayOffset, hour) =>
   new Date(base.getFullYear(), base.getMonth(), base.getDate() + dayOffset, hour).getTime() / 1000;
 const numbers = (rows, key) => rows.map((row) => row[key]).filter((value) => typeof value === 'number');
@@ -76,13 +77,13 @@ export function forecastContent(forecast, nowUtc) {
   if (!evening) {
     const today = ahead.filter((hour) => hour.time_utc < localTime(now, 1, 0));
     const high = numbers(today, 'temperature');
-    if (high.length > 0) rows.push(['Heute', `höchstens ${degrees(Math.max(...high))}`]);
+    if (high.length > 0) rows.push([words.forecast.today, words.forecast.high(degrees(Math.max(...high)))]);
     // What the day has left, like the row above it — the running hour counts
     // whole, which is the same rounding "Heute" already does.
     const sun = numbers(today, 'sunshine');
     if (sun.length > 0) {
       const left = total(sun);
-      rows.push(['Sonne', left / 3600 < FORECAST_VIEW.sunLeftH ? 'heute vorbei' : `noch ${hours(left)}`]);
+      rows.push([words.forecast.sun, left / 3600 < FORECAST_VIEW.sunLeftH ? words.forecast.sunOver : words.forecast.sunLeft(hours(left))]);
     }
   }
 
@@ -92,42 +93,42 @@ export function forecastContent(forecast, nowUtc) {
   const nightFrom = running ? nowUtc : Math.max(nowUtc, localTime(now, 0, NIGHT.startsAt));
   const nightTo = localTime(now, running ? 0 : 1, NIGHT.endsAt);
   const night = numbers(ahead.filter((hour) => hour.time_utc + 3600 > nightFrom && hour.time_utc < nightTo), 'temperature');
-  if (night.length > 0) rows.push(['Nacht', `tiefstens ${degrees(Math.min(...night))}`]);
+  if (night.length > 0) rows.push([words.forecast.night, words.forecast.low(degrees(Math.min(...night)))]);
 
   const rain = rainRow(ahead.slice(0, FORECAST_VIEW.rainHours));
   if (rain) {
-    rows.push(['Regen', rain.says]);
+    rows.push([words.forecast.rain, rain.says]);
     // Its own row: measured on the wall, "ab 15 Uhr · 75 % · 1,6 l/m²" breaks
     // into two lines in the tile, and so does every other one-line cut of it.
-    if (rain.amount !== null) rows.push(['Menge', litres(rain.amount)]);
+    if (rain.amount !== null) rows.push([words.forecast.amount, litres(rain.amount)]);
   }
 
   const tomorrow = evening && forecast.daily.find((day) => day.time_utc === localTime(now, 1, 0));
   if (tomorrow && typeof tomorrow.temperature_min === 'number' && typeof tomorrow.temperature_max === 'number') {
     const wet = tomorrow.precipitation_probability_max ?? 0;
     const range = `${formatNumber(tomorrow.temperature_min, 0)}–${degrees(tomorrow.temperature_max)}`;
-    rows.push(['Morgen', range]);
+    rows.push([words.forecast.tomorrow, range]);
     // A line of its own: beside the range it broke the line on the wall.
     if (wet >= FORECAST_VIEW.rainMaybe) {
-      rows.push(['', `Regen ${wet} %`]);
+      rows.push(['', words.forecast.rainChance(wet)]);
       const mm = tomorrow.precipitation_sum ?? 0;
-      if (mm >= FORECAST_VIEW.rainAmount) rows.push(['Menge', litres(mm)]);
+      if (mm >= FORECAST_VIEW.rainAmount) rows.push([words.forecast.amount, litres(mm)]);
     }
-    if (typeof tomorrow.sunshine === 'number') rows.push(['Sonne', hours(tomorrow.sunshine)]);
+    if (typeof tomorrow.sunshine === 'number') rows.push([words.forecast.sun, hours(tomorrow.sunshine)]);
   }
 
   const gusts = numbers(ahead.slice(0, FORECAST_VIEW.rainHours), 'wind_gusts');
   if (gusts.length > 0 && Math.max(...gusts) >= FORECAST_VIEW.gustsFrom) {
-    rows.push(['Wind', `Böen bis ${formatNumber(Math.max(...gusts), 0)} km/h`]);
+    rows.push([words.forecast.wind, words.forecast.gusts(`${formatNumber(Math.max(...gusts), 0)} km/h`)]);
   }
   const current = ahead[0];
   if (typeof current.apparent_temperature === 'number' && typeof current.temperature === 'number'
     && Math.abs(current.apparent_temperature - current.temperature) >= FORECAST_VIEW.feltApart) {
-    rows.push(['Gefühlt', degrees(current.apparent_temperature)]);
+    rows.push([words.forecast.felt, degrees(current.apparent_temperature)]);
   }
 
   const fetched = formatClock(forecast.fetched_utc);
-  return { label: 'Vorhersage', tone: 'forecast', rows, text: `Open-Meteo, ${fetched} Uhr` };
+  return { label: words.forecast.label, tone: 'forecast', rows, text: words.forecast.source(fetched) };
 }
 
 /**
@@ -144,13 +145,12 @@ export function forecastContent(forecast, nowUtc) {
  */
 function rainRow(ahead) {
   if (ahead.length === 0) return undefined;
-  const when = (hour) => (hour === ahead[0] ? 'jetzt' : `ab ${clock(hour.time_utc)}`);
   const chance = (hour) => hour.precipitation_probability ?? 0;
   const from = (hour) => ahead.slice(ahead.indexOf(hour));
   const row = (hour) => {
     const mm = total(numbers(from(hour), 'precipitation'));
     return {
-      says: `${when(hour)} · ${Math.max(...from(hour).map(chance))} %`,
+      says: words.forecast.rainFrom(hour === ahead[0] ? null : clock(hour.time_utc), Math.max(...from(hour).map(chance))),
       amount: mm >= FORECAST_VIEW.rainAmount ? mm : null,
     };
   };
@@ -158,5 +158,5 @@ function rainRow(ahead) {
   if (likely) return row(likely);
   const maybe = ahead.find((hour) => chance(hour) >= FORECAST_VIEW.rainMaybe);
   if (maybe) return row(maybe);
-  return { says: 'trocken', amount: null };
+  return { says: words.forecast.dry, amount: null };
 }

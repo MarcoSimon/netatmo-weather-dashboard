@@ -21,7 +21,8 @@ import { nightWindow } from './night.js';
 import { forecastContent } from './forecast.js';
 import { EVENING, displayMode, eveningStart } from './evening.js';
 import { powerHint } from './power.js';
-import { formatClock, formatSeconds, setLocale } from './locale.js';
+import { formatClock, formatSeconds, locale, setLocale } from './locale.js';
+import { loadCatalogue, words } from './i18n.js';
 
 /**
  * The station produces a point every five minutes and the poller picks them
@@ -203,12 +204,12 @@ function tileFor(id) {
     const range = element('p', 'range');
     const min = element('span', 'min');
     const max = element('span', 'max');
-    range.append('Min: ', min, ' – Max: ', max);
+    range.append(words.tile.min, min, words.tile.max, max);
     // "Nacht: 11,6 °C (6:40)" in its place on a morning, outdoors only.
     const nightRange = element('p', 'range night');
     const nightMin = element('span', 'min');
     const nightAt = element('span', 'at');
-    nightRange.append('Nacht: ', nightMin, ' ', nightAt);
+    nightRange.append(words.tile.night, nightMin, ' ', nightAt);
     nightRange.dataset.key = DAY_RANGE;
     nightRange.hidden = true;
     // "Arbeitszimmer-Luft hier: 49 %" under a room's humidity curve. Every tile
@@ -739,6 +740,9 @@ async function loadSettings() {
     };
     serverZone = body.time_zone;
     setLocale(body.locale);
+    await loadCatalogue(body.locale);
+    document.documentElement.lang = locale();
+    document.title = words.title;
   } catch (error) {
     console.warn(`settings failed, keeping the defaults: ${error.message}`);
   }
@@ -789,7 +793,7 @@ async function tick() {
  */
 function showDiagnostics() {
   const box = document.getElementById('diag');
-  const chrome = /Chrome\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? 'unbekannt';
+  const chrome = /Chrome\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? words.diag.unknown;
   const hhmm = formatClock;
   updateDiagnostics = () => {
     const now = new Date();
@@ -797,17 +801,18 @@ function showDiagnostics() {
     // the tablet's: two zones that must agree.
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const serverNowUtc = data ? data.nowUtc + (Date.now() - data.fetchedAtMs) / 1000 : null;
+    const d = words.diag;
     box.textContent =
       `Viewport ${innerWidth}×${innerHeight} CSS-px · devicePixelRatio ${devicePixelRatio}` +
-      ` · Bildschirm ${screen.width}×${screen.height} · Chrome ${chrome}\n` +
-      `Modus ${document.body.dataset.mode ?? '–'}${forcedMode ? ' (gepinnt!)' : ''}` +
+      ` · ${d.screen} ${screen.width}×${screen.height} · Chrome ${chrome}\n` +
+      `${d.mode} ${document.body.dataset.mode ?? '–'}${forcedMode ? d.pinned : ''}` +
       ` · Text ${getComputedStyle(document.body).color}` +
-      ` · Gerät ${formatSeconds(now)} ${now.toTimeString().slice(9, 17)}` +
-      ` · Server ${serverNowUtc === null ? 'keine Daten' : hhmm(serverNowUtc)}` +
-      ` · Abend ab ${serverNowUtc === null ? '?' : hhmm(eveningStart(serverNowUtc, forecast, settings))}` +
-      ` · Vorhersage ${forecast ? 'da' : 'fehlt'}` +
-      ` · Zone ${zone}${serverZone && serverZone !== zone ? `, Server ${serverZone} (abweichend!)` : ''}` +
-      ` · Kiosk ${kiosk ? 'ja' : 'nein'}`;
+      ` · ${d.device} ${formatSeconds(now)} ${now.toTimeString().slice(9, 17)}` +
+      ` · Server ${serverNowUtc === null ? d.noData : hhmm(serverNowUtc)}` +
+      ` · ${d.eveningFrom} ${serverNowUtc === null ? '?' : hhmm(eveningStart(serverNowUtc, forecast, settings))}` +
+      ` · ${d.forecast} ${forecast ? d.present : d.missing}` +
+      ` · ${d.zone} ${zone}${serverZone && serverZone !== zone ? `, Server ${serverZone}${d.differs}` : ''}` +
+      ` · Kiosk ${kiosk ? d.yes : d.no}`;
   };
   box.hidden = false;
   updateDiagnostics();

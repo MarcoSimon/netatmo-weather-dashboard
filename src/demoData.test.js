@@ -1,6 +1,9 @@
 // The scene and the forecast's days are local; pin the zone before any Date is made.
 process.env.TZ = 'Europe/Berlin';
 
+// The page in German, the language its tests read it in.
+await import('./german.js');
+
 const { test } = await import('node:test');
 const { default: assert } = await import('node:assert/strict');
 const { DEMO, demoForecastBody, demoStation, sunTimes } = await import('./demoData.js');

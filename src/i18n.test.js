@@ -1,12 +1,15 @@
 // Clock times in the forecast and the window reason are local; pin the zone before any Date is made.
 process.env.TZ = 'Europe/Berlin';
 
+// The page in German, the language its tests read it in.
+await import('./german.js');
+
 const { test, afterEach } = await import('node:test');
 const { default: assert } = await import('node:assert/strict');
 const { readdir } = await import('node:fs/promises');
 // The namespace, not a destructured copy: `words` is a live binding.
 const i18n = await import('../public/i18n.js');
-const { LANGUAGES, languageOf, loadCatalogue, useCatalogue } = i18n;
+const { LANGUAGES, languageOf, loadCatalogue, pageLocale, useCatalogue } = i18n;
 const { default: de } = await import('../public/i18n/de.js');
 const { airingContent, formatDuration, otherRooms, serverLine, tileContent, windowContent } = await import('../public/format.js');
 const { forecastContent } = await import('../public/forecast.js');
@@ -51,6 +54,26 @@ test('a language tag finds its catalogue by its language alone', () => {
   assert.equal(languageOf('de-AT'), 'de');
   assert.equal(languageOf('DE'), 'de');
   for (const tag of ['xx', 'english', '', null, undefined]) assert.equal(languageOf(tag), null, String(tag));
+});
+
+test('a language without a catalogue gives English in the account\'s region', () => {
+  assert.equal(pageLocale('de-DE'), 'de-DE');
+  assert.equal(pageLocale('en-GB'), 'en-GB');
+  assert.equal(pageLocale('es-ES'), 'en-ES');
+  assert.equal(pageLocale('pt-BR'), 'en-BR');
+  assert.equal(pageLocale('ja'), 'en');
+  for (const tag of ['', 'not a tag', null, undefined]) assert.equal(pageLocale(tag), 'en', String(tag));
+});
+
+test('English: an hour as the clock writes it, and every sentence in English', async () => {
+  const { default: en } = await import('../public/i18n/en.js');
+  assert.equal(en.hour(15, '3 PM'), '3 PM');
+  assert.equal(en.hour(15, '15:00'), '15:00');
+  assert.equal(en.forecast.rainFrom('3 PM', 70), 'from 3 PM · 70 %');
+  assert.equal(en.forecast.rainFrom(null, 70), 'now · 70 %');
+  assert.equal(en.airing.ask(en.airing.water.drier('48'), en.airing.temperature.cooler),
+    'No reason to air. Outside air would be only 48\u00a0% in here – airing dries the room. It is cooler outside – airing cools the room.');
+  assert.equal(en.airing.co2(en.airing.caveat.hot), 'From 1000\u00a0ppm on, the air is stale. It is warmer outside – only briefly.');
 });
 
 test('a language without a catalogue keeps the current one', async () => {

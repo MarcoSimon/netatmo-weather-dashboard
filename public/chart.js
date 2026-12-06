@@ -5,7 +5,7 @@
  * `src/chart.test.js`.
  */
 import { formatNumber } from './format.js';
-import { formatWeekday } from './locale.js';
+import { formatHour, formatWeekday } from './locale.js';
 import { words } from './i18n.js';
 import { clockTime, nightLowShows } from './night.js';
 
@@ -160,7 +160,7 @@ export function localMarks(fromUtc, toUtc) {
     if (date.getMinutes() !== 0) continue;
     const hour = date.getHours();
     if (hour === 0 || hour === 12) {
-      marks.push({ at: (t - fromUtc) / (toUtc - fromUtc), label: words.hour(hour) });
+      marks.push({ at: (t - fromUtc) / (toUtc - fromUtc), label: words.hour(hour, formatHour(t)) });
     }
   }
   return marks;

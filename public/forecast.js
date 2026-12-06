@@ -23,7 +23,7 @@
  * Local time throughout, as with the night low (`night.js`).
  */
 import { formatNumber } from './format.js';
-import { formatClock } from './locale.js';
+import { formatClock, formatHour } from './locale.js';
 import { words } from './i18n.js';
 import { NIGHT } from './night.js';
 
@@ -56,7 +56,7 @@ const litres = (mm) => `${formatNumber(mm, 1)} l/m²`;
 const hours = (seconds) => `${formatNumber(seconds / 3600, 1)} h`;
 const total = (values) => values.reduce((sum, value) => sum + value, 0);
 const hourOf = (utc) => new Date(utc * 1000).getHours();
-const clock = (utc) => words.hour(hourOf(utc));
+const clock = (utc) => words.hour(hourOf(utc), formatHour(utc));
 const localTime = (base, dayOffset, hour) =>
   new Date(base.getFullYear(), base.getMonth(), base.getDate() + dayOffset, hour).getTime() / 1000;
 const numbers = (rows, key) => rows.map((row) => row[key]).filter((value) => typeof value === 'number');

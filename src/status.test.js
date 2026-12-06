@@ -1,3 +1,5 @@
+// The page in German, the language its tests read it in.
+import './german.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { STATUS, statusHint } from '../public/status.js';

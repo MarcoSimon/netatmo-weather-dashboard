@@ -4,16 +4,15 @@
  *
  * One language per page: `app.js` sets it from `/api/settings` before the
  * first render, and the hourly reload picks up a change. Until then, and for
- * a tag the browser cannot use, the page stays German, like its words; the
- * fallback turns English together with the words (#12).
+ * a tag the browser cannot use, the page is English, like its words.
  */
-const DEFAULT = 'de-DE';
+const DEFAULT = 'en';
 
 let current;
 let formats;
 
 /**
- * Sets the language. A tag the browser does not know keeps German: left to
+ * Sets the language. A tag the browser does not know gives English: left to
  * itself, `Intl` would fall back to the device's language instead, and the
  * page would format differently on each wall.
  */
@@ -50,6 +49,8 @@ function build(tag) {
   const unit = (name) => new Intl.NumberFormat(tag, { style: 'unit', unit: name, unitDisplay: 'short' });
   return {
     numbers,
+    twelveHours,
+    hour: new Intl.DateTimeFormat(tag, { hour: 'numeric' }),
     clock: new Intl.DateTimeFormat(tag, { hour: twelveHours ? 'numeric' : '2-digit', minute: '2-digit' }),
     looseClock: new Intl.DateTimeFormat(tag, { hour: 'numeric', minute: '2-digit' }),
     seconds: new Intl.DateTimeFormat(tag, { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
@@ -74,6 +75,15 @@ export const formatClock = (utc) => use().clock.format(utc * 1000);
 
 /** A clock time as anyone reads a clock: "6:40", "6:40 AM". */
 export const formatLooseClock = (utc) => use().looseClock.format(utc * 1000);
+
+/**
+ * A full hour on its own, for a catalogue to use or not: "3 PM" on a 12-hour
+ * clock, "15:00" on a 24-hour one. German says "15 Uhr" from the bare hour.
+ */
+export function formatHour(utc) {
+  const { twelveHours, hour } = use();
+  return twelveHours ? hour.format(utc * 1000) : formatClock(utc);
+}
 
 /** A clock time to the second, for the diagnostics overlay. */
 export const formatSeconds = (date) => use().seconds.format(date);

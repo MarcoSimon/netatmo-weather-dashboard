@@ -1,5 +1,5 @@
 /**
- * The page's words in German. Every entry is a string or a function of the
+ * The page's words in German, the reference catalogue. Every entry is a string or a function of the
  * values it needs, already formatted: a sentence is built here, in the
  * language's own word order, and never pieced together by the caller.
  *
@@ -23,7 +23,10 @@ export default {
     otherRoom: (name) => `${name}-Luft hier:`,
   },
 
-  /** A local hour on its own, under the curve and in the forecast. */
+  /**
+   * A local hour on its own, under the curve and in the forecast: the bare
+   * hour (0–23), and the same as `locale.js` writes it ("15:00", "3 PM").
+   */
   hour: (hour) => `${hour} Uhr`,
 
   /** The pressure arrow's label, for assistive technology. */

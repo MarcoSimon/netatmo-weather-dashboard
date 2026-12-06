@@ -4,19 +4,36 @@
  *
  * `words` is a live binding: `app.js` loads the language from `/api/settings`
  * before the first render, and every module sees the new catalogue at once.
- * Until then, and for a language without a catalogue, the page stays German.
+ * Until then, and for a language without a catalogue, the page is English.
  */
-import de from './i18n/de.js';
+import en from './i18n/en.js';
 
-export let words = de;
+export let words = en;
 
 /** The languages with a catalogue, by their primary subtag. */
-export const LANGUAGES = ['de'];
+export const LANGUAGES = ['de', 'en'];
 
 /** `fr-CA` → `fr`; null when no catalogue covers the tag. */
 export function languageOf(tag) {
   const language = typeof tag === 'string' ? tag.split('-')[0].toLowerCase() : '';
   return LANGUAGES.includes(language) ? language : null;
+}
+
+/**
+ * The tag the page runs in: the account's when a catalogue has its language,
+ * else English in the account's region. `es-ES` becomes `en-ES`, which `Intl`
+ * writes with a 24-hour clock and a decimal comma, as the household reads its
+ * clocks and numbers; a region `Intl` has no English for gives plain `en`.
+ */
+export function pageLocale(tag) {
+  if (languageOf(tag)) return tag;
+  let region;
+  try {
+    region = new Intl.Locale(tag).region;
+  } catch {
+    // Not a tag at all.
+  }
+  return region ? `en-${region}` : 'en';
 }
 
 /** Uses a catalogue that is already loaded. */

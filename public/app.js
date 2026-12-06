@@ -22,7 +22,7 @@ import { forecastContent } from './forecast.js';
 import { EVENING, displayMode, eveningStart } from './evening.js';
 import { powerHint } from './power.js';
 import { formatClock, formatSeconds, locale, setLocale } from './locale.js';
-import { loadCatalogue, words } from './i18n.js';
+import { loadCatalogue, pageLocale, words } from './i18n.js';
 
 /**
  * The station produces a point every five minutes and the poller picks them
@@ -739,8 +739,9 @@ async function loadSettings() {
       dayFrom: body.day_from,
     };
     serverZone = body.time_zone;
-    setLocale(body.locale);
-    await loadCatalogue(body.locale);
+    const tag = pageLocale(body.locale);
+    setLocale(tag);
+    await loadCatalogue(tag);
     document.documentElement.lang = locale();
     document.title = words.title;
   } catch (error) {

@@ -1,7 +1,7 @@
 /**
  * "Is the wall itself about to go flat?": the tablet's own charger and battery,
- * as the kiosk browser reports them → a German line for the status bar, or
- * none. Pure, so it is unit-tested from `src/power.test.js`.
+ * as the kiosk browser reports them → a line for the status bar, in the page's
+ * language, or none. Pure, so it is unit-tested from `src/power.test.js`.
  *
  * A tablet that runs flat does not come back by itself: most Android tablets
  * wait at their charging screen for the power button once power returns. The
@@ -9,6 +9,8 @@
  * wall for hours and nothing looks wrong until it is dark — so the line has to
  * come while there are still hours left.
  */
+import { words } from './i18n.js';
+
 export const POWER = {
   /**
    * At or below this, off power, the line shows. Not "off power" alone: a
@@ -28,5 +30,5 @@ export const POWER = {
 export function powerHint(power) {
   if (!power || typeof power.plugged !== 'boolean' || !Number.isFinite(power.level)) return null;
   if (power.plugged || power.level > POWER.levelLow) return null;
-  return `Tablet hängt nicht am Strom – Akku ${Math.round(power.level)} %`;
+  return words.power(Math.round(power.level));
 }

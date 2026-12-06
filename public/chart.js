@@ -6,6 +6,7 @@
  */
 import { formatNumber } from './format.js';
 import { formatWeekday } from './locale.js';
+import { words } from './i18n.js';
 import { clockTime, nightLowShows } from './night.js';
 
 /** The chart's window: the last 24 hours, not "today". */
@@ -159,7 +160,7 @@ export function localMarks(fromUtc, toUtc) {
     if (date.getMinutes() !== 0) continue;
     const hour = date.getHours();
     if (hour === 0 || hour === 12) {
-      marks.push({ at: (t - fromUtc) / (toUtc - fromUtc), label: `${hour} Uhr` });
+      marks.push({ at: (t - fromUtc) / (toUtc - fromUtc), label: words.hour(hour) });
     }
   }
   return marks;

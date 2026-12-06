@@ -36,6 +36,20 @@ export function pageLocale(tag) {
   return region ? `en-${region}` : 'en';
 }
 
+/**
+ * The language a URL pins for one browser, `?lang=fr-FR`: the tag as given,
+ * or null when there is none or it is not a language tag, which leaves the
+ * account's. It then goes through `pageLocale` like the account's would.
+ */
+export function pinnedLocale(query) {
+  const tag = query.get('lang');
+  try {
+    return tag ? new Intl.Locale(tag).toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Uses a catalogue that is already loaded. */
 export function useCatalogue(catalogue) {
   words = catalogue;

@@ -134,6 +134,8 @@ export default {
     present: 'da',
     missing: 'fehlt',
     zone: 'Zone',
+    language: 'Sprache',
+    units: 'Einheiten',
     differs: ' (abweichend!)',
     yes: 'ja',
     no: 'nein',

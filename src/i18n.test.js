@@ -9,7 +9,7 @@ const { default: assert } = await import('node:assert/strict');
 const { readdir } = await import('node:fs/promises');
 // The namespace, not a destructured copy: `words` is a live binding.
 const i18n = await import('../public/i18n.js');
-const { LANGUAGES, languageOf, loadCatalogue, pageLocale, useCatalogue } = i18n;
+const { LANGUAGES, languageOf, loadCatalogue, pageLocale, pinnedLocale, useCatalogue } = i18n;
 const { default: de } = await import('../public/i18n/de.js');
 const { airingContent, formatDuration, otherRooms, serverLine, tileContent, windowContent } = await import('../public/format.js');
 const { forecastContent } = await import('../public/forecast.js');
@@ -89,6 +89,14 @@ test('French: hours as "15 h", French spacing, and every sentence in French', as
   assert.equal(fr.airing.ask(fr.airing.water.drier('48'), fr.airing.temperature.cooler),
     'Pas de raison d’aérer. L’air extérieur n’aurait ici que 48\u00a0% – aérer assèche la pièce. Il fait plus frais dehors – aérer rafraîchit la pièce.');
   assert.equal(fr.airing.co2(fr.airing.caveat.hot), 'À partir de 1000\u00a0ppm, l’air est vicié. Il fait plus chaud dehors – brièvement seulement.');
+});
+
+test('a URL pins a language tag, and a malformed one pins nothing', () => {
+  const pin = (search) => pinnedLocale(new URLSearchParams(search));
+  assert.equal(pin('?lang=fr-FR'), 'fr-FR');
+  assert.equal(pin('?lang=en-us'), 'en-US');
+  assert.equal(pageLocale(pin('?lang=es')), 'en');
+  for (const search of ['', '?lang=', '?lang=not a tag', '?mode=night']) assert.equal(pin(search), null, search);
 });
 
 test('a language without a catalogue keeps the current one', async () => {

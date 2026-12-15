@@ -50,7 +50,8 @@ hours as a curve with the day's low and high, and how old the values are.
 A tap on humidity, CO₂ or pressure swaps the curve for that quantity's for 30
 seconds, and a tap on the curve itself shows its last seven days. Once a
 curve reaches a key value, a line marks it: frost on the outdoor temperature,
-60 % humidity and 1,000 ppm CO₂ in a room. Under a room's humidity curve, the other rooms' air appears in this
+60 % humidity and 1,000 ppm CO₂ in a room. Outdoor humidity near saturation
+gets a line at 100 %, so damp air reads as air at the ceiling. Under a room's humidity curve, the other rooms' air appears in this
 room's terms ("Living room air here: 60 %"), so rooms at different
 temperatures can be compared.
 

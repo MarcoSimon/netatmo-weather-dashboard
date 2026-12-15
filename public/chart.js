@@ -35,10 +35,14 @@ export const GAP_S = 15 * 60;
  * Only temperature colours its low and high blue and red. On the humidity
  * scale red means dry and blue damp — the low would be blue although it is
  * the dry end — so the other curves keep them neutral.
+ *
+ * `ceiling` is a value the quantity cannot pass: a scale widened to its
+ * minimum span stops there rather than reaching past it, so a day at 98 %
+ * humidity is drawn on 90–100 %, not on 93–103 %.
  */
 export const CURVES = {
   temperature: { minSpan: 2, coloured: true },
-  humidity: { minSpan: 10, coloured: false },
+  humidity: { minSpan: 10, coloured: false, ceiling: 100 },
   co2: { minSpan: 200, coloured: false },
   pressure: { minSpan: 5, coloured: false },
 };
@@ -49,21 +53,31 @@ export const hasCurve = (key) => Object.hasOwn(CURVES, key);
  * Key values drawn as a horizontal line, per kind of module and quantity:
  * frost outside, and a room's thresholds of the airing rules — 60 % humidity
  * and 1,000 ppm CO₂ (`public/airing.js`). `side` is where the threshold is
- * reached: below 0 °C, above the other two. Outdoor humidity is left out on
- * purpose: outside air sits above 60 % most of the time, and the threshold is
- * a room's.
+ * reached: below 0 °C, above the other two. Outdoor humidity gets no 60 %
+ * line: outside air sits above it most of the time, and the threshold is a
+ * room's.
+ *
+ * Outdoor humidity gets saturation instead, 100 %, as an orientation rather
+ * than a threshold: it says where the scale ends, so a curve at 96–99 % reads
+ * as air at the ceiling and not as a day of swings. `near` lets it show from
+ * 95 % on, because the outdoor sensor reads 97–99 % in fog and rarely
+ * exactly 100. Rooms never come near it.
  */
 export const GUIDES = {
-  outdoor: { temperature: [{ value: 0, side: 'below' }] },
+  outdoor: {
+    temperature: [{ value: 0, side: 'below' }],
+    humidity: [{ value: 100, side: 'above', near: 5 }],
+  },
   room: { humidity: [{ value: 60, side: 'above' }], co2: [{ value: 1000, side: 'above' }] },
 };
 
 /**
  * The guides a curve of `range` shows: only those reached in the window, so
- * a calm day draws none and a line appearing is the message itself.
+ * a calm day draws none and a line appearing is the message itself — or,
+ * for a guide with `near`, those the curve came within `near` of.
  */
 export function reachedGuides(guides, { min, max }) {
-  return guides.filter(({ value, side }) => (side === 'below' ? min <= value : max >= value));
+  return guides.filter(({ value, side, near = 0 }) => (side === 'below' ? min <= value + near : max >= value - near));
 }
 
 /**
@@ -101,11 +115,14 @@ export function valueRange(samples, key, fromUtc, toUtc) {
   return min === Infinity ? null : { min, max, minAt, maxAt };
 }
 
-/** The value scale: the range, widened around its middle to at least `minSpan`. */
-export function scaleFor({ min, max }, minSpan) {
+/**
+ * The value scale: the range, widened around its middle to at least
+ * `minSpan`, and moved down to end at `ceiling` where widening passed it.
+ */
+export function scaleFor({ min, max }, minSpan, ceiling = Infinity) {
   if (max - min >= minSpan) return { low: min, high: max };
-  const middle = (min + max) / 2;
-  return { low: middle - minSpan / 2, high: middle + minSpan / 2 };
+  const high = Math.min((min + max) / 2 + minSpan / 2, Math.max(ceiling, max));
+  return { low: high - minSpan, high };
 }
 
 /**
@@ -217,7 +234,7 @@ export function guidesPath(guides, frame) {
  * fraction of the height for the label at its end.
  */
 export function chartContent(samples, nowUtc, key = 'temperature', night = null, windowS = WINDOW_S, guides = []) {
-  const { minSpan, coloured } = CURVES[key];
+  const { minSpan, coloured, ceiling } = CURVES[key];
   const unit = unitSymbol(key);
   const value = (v) => formatIn(key, v);
   const fromUtc = nowUtc - windowS;
@@ -227,7 +244,7 @@ export function chartContent(samples, nowUtc, key = 'temperature', night = null,
   const day = week ? null : localMarks(fromUtc, nowUtc);
   const { lines, labels } = week ? weekMarks(fromUtc, nowUtc) : { lines: day, labels: day };
   const reached = reachedGuides(guides, range);
-  const frame = { fromUtc, toUtc: nowUtc, ...scaleWithGuides(scaleFor(range, minSpan), reached) };
+  const frame = { fromUtc, toUtc: nowUtc, ...scaleWithGuides(scaleFor(range, minSpan, ceiling), reached) };
   const { y } = projection(frame);
   const nightRange = night && valueRange(samples, key, Math.max(night.fromUtc, fromUtc), night.toUtc);
   const low = nightRange && nightLowShows(night, nightRange.minAt, nowUtc) ? nightRange : null;

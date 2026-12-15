@@ -53,6 +53,16 @@ test('a narrow range is widened around its middle, a wide one is kept', () => {
   assert.deepEqual(scaleFor({ min: 1012, max: 1014 }, 5), { low: 1010.5, high: 1015.5 });
 });
 
+test('a widened scale stops at a ceiling the quantity cannot pass', () => {
+  const { minSpan, ceiling } = CURVES.humidity;
+  assert.equal(ceiling, 100);
+  assert.deepEqual(scaleFor({ min: 98, max: 99 }, minSpan, ceiling), { low: 90, high: 100 }, 'not 93.5–103.5');
+  assert.deepEqual(scaleFor({ min: 100, max: 100 }, minSpan, ceiling), { low: 90, high: 100 });
+  assert.deepEqual(scaleFor({ min: 52, max: 55 }, minSpan, ceiling), { low: 48.5, high: 58.5 }, 'far below, untouched');
+  assert.deepEqual(scaleFor({ min: 80, max: 99 }, minSpan, ceiling), { low: 80, high: 99 }, 'a wide range is kept');
+  assert.equal(CURVES.temperature.ceiling, undefined, 'only humidity has one');
+});
+
 test('the line spans the window, low values at the bottom', () => {
   const path = linePath([point(0, 10), point(300, 20)], { fromUtc: 0, toUtc: 600, low: 10, high: 20 }, 'temperature');
   // 10 % margin: the low sits at y=90, the high at y=10.
@@ -209,8 +219,19 @@ test('a guide shows only once it is reached, on its own side', () => {
   assert.deepEqual(reachedGuides(humidity, { min: 48, max: 61 }), humidity);
 });
 
-test('only rooms get the humidity and CO₂ guides, only the outdoor module the frost', () => {
-  assert.equal(GUIDES.outdoor.humidity, undefined, 'outside air sits above 60 % most of the time');
+test('saturation shows outside once the curve comes within 5 % of it', () => {
+  const saturation = GUIDES.outdoor.humidity;
+  assert.deepEqual(saturation.map(({ value }) => value), [100]);
+  assert.deepEqual(reachedGuides(saturation, { min: 70, max: 94 }), [], 'a dry day');
+  assert.deepEqual(reachedGuides(saturation, { min: 70, max: 95 }), saturation, 'near is enough');
+  assert.deepEqual(reachedGuides(saturation, { min: 98, max: 99 }), saturation, 'fog, as the sensor reads it');
+  assert.deepEqual(reachedGuides(saturation, { min: 96, max: 100 }), saturation);
+});
+
+test('only rooms get the airing thresholds, only the outdoor module frost and saturation', () => {
+  assert.ok(!GUIDES.outdoor.humidity.some(({ value }) => value === 60), 'outside air sits above 60 % most of the time');
+  assert.ok(!GUIDES.room.humidity.some(({ value }) => value === 100), 'rooms never come near saturation');
+  assert.equal(GUIDES.outdoor.co2, undefined);
   assert.equal(GUIDES.room.temperature, undefined);
 });
 
@@ -248,6 +269,20 @@ test('a day below zero throughout draws the frost line at the top edge of the cu
   const content = chartContent([point(now - 3600, -6), point(now - 3300, -2)], now, 'temperature', null, WINDOW_S, GUIDES.outdoor.temperature);
   // The scale runs from −6 to 0, so zero sits on the upper margin.
   assert.deepEqual(content.guides, [{ at: 0.1, label: '0' }]);
+});
+
+test('a damp day outside draws saturation below the top edge, at the end of its scale', () => {
+  const now = Date.UTC(2025, 8, 10, 8) / 1000;
+  // A real winter day: 98–99 % throughout (anonymised, values as measured).
+  const samples = [99, 98, 98, 99].map((humidity, i) => ({ time_utc: now - 3600 + i * 600, humidity }));
+  const content = chartContent(samples, now, 'humidity', null, WINDOW_S, GUIDES.outdoor.humidity);
+  // The scale is 90–100 %, so 100 sits on the upper margin and the curve just below it.
+  assert.deepEqual(content.guides, [{ at: 0.1, label: '100' }]);
+  assert.equal(content.guideLines, 'M0 10H1000');
+  assert.equal(content.max, '99\u00a0%');
+
+  const dry = [80, 85, 90].map((humidity, i) => ({ time_utc: now - 3600 + i * 600, humidity }));
+  assert.deepEqual(chartContent(dry, now, 'humidity', null, WINDOW_S, GUIDES.outdoor.humidity).guides, [], 'not near it');
 });
 
 test('a week draws the guide too', () => {
